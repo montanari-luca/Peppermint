@@ -20,8 +20,12 @@
     display: contents;
   }
 
-  &:not([zen-window-buttons-reversed]) #back-button {
+  #back-button {
     order: -1;
+  }
+
+  &:not([zen-window-buttons-reversed]) #zen-little-window-open-in-space {
+    order: -2;
   }
 
   &:not([zen-little-window-urlbar-only]) #urlbar:not([breakout-extend]) #zen-little-window-urlbar-close {
@@ -34,12 +38,12 @@
   }
 
   #nav-bar {
-    gap: var(--zen-space-8);
-    padding-inline: var(--zen-space-8);
+    gap: var(--zen-space-6);
+    padding-inline: var(--zen-space-6);
   }
 
   &:not([zen-little-window-urlbar-only]) {
-    --zen-toolbar-height: 50px;
+    --zen-toolbar-height: calc(34px + 2 * var(--zen-space-6));
   }
 
   &:not([zen-window-buttons-reversed]) #nav-bar {
@@ -100,6 +104,7 @@
   position: absolute;
   inset: 0;
   padding-inline: var(--zen-little-window-address-inset);
+  translate: 0 0;
   transition: translate 0.2s ease-in-out;
 
   #zen-loading-progress-bar ~ & {
@@ -309,8 +314,8 @@
     opacity: var(--zen-opacity-50);
   }
 
-  &[downloading] .zen-little-window-download-source,
-  &:not([downloading]) .zen-little-window-download-status {
+  &:is([downloading], [failed]) .zen-little-window-download-source,
+  &:not([downloading], [failed]) .zen-little-window-download-status {
     display: none;
   }
 }

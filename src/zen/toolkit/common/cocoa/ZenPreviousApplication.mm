@@ -12,21 +12,47 @@
 
 static const NSTimeInterval kLinkWaitInterval = 0.08;
 
+@interface NSWindow (ZenValidateStyleMask)
++ (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask;
+@end
+
 @interface ZenActivationStandInWindow : NSWindow
 @end
 
 @implementation ZenActivationStandInWindow
++ (NSUInteger)_validateStyleMask:(NSUInteger)aStyleMask {
+  if (![NSWindow respondsToSelector:@selector(_validateStyleMask:)]) {
+    return aStyleMask;
+  }
+  NSUInteger keep = aStyleMask & NSWindowStyleMaskNonactivatingPanel;
+  return [super _validateStyleMask:(aStyleMask & ~keep)] | keep;
+}
 - (BOOL)canBecomeKeyWindow {
   return YES;
 }
 - (BOOL)canBecomeMainWindow {
   return YES;
 }
+- (BOOL)isAccessibilityElement {
+  return NO;
+}
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-implementations"
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+- (BOOL)accessibilityIsIgnored {
+  return YES;
+}
+- (id)accessibilityAttributeValue:(NSAccessibilityAttributeName)aAttribute {
+  if ([aAttribute isEqualToString:NSAccessibilitySubroleAttribute]) {
+    return NSAccessibilityUnknownSubrole;
+  }
+  return [super accessibilityAttributeValue:aAttribute];
+}
+#pragma clang diagnostic pop
 @end
 
 static ZenActivationStandInWindow* sStandIn = nil;
 static NSInteger sWindowToRaise = 0;
-static NSInteger sKeyBeforeResigning = 0;
 static bool sStandInTookActivation = false;
 static bool sExpectingWindow = false;
 static uint32_t sActivationGeneration = 0;
@@ -44,19 +70,32 @@ static void RaiseInsteadOfStandIn() {
     return;
   }
   NSWindow* window = [NSApp windowWithWindowNumber:sWindowToRaise];
-  bool standInIsKey = sStandIn.isKeyWindow;
-  RemoveStandIn();
-  if (standInIsKey && window && NSApp.isActive) {
+  if (sStandIn.isKeyWindow && window && NSApp.isActive) {
     [window makeKeyAndOrderFront:nil];
   }
+  RemoveStandIn();
+}
+
+static NSWindow* FrontmostWindow() {
+  for (NSWindow* window in NSApp.orderedWindows) {
+    if (window.isVisible && !window.isMiniaturized &&
+        window.canBecomeMainWindow && window.level == NSNormalWindowLevel) {
+      return window;
+    }
+  }
+  return nil;
+}
+
+static void AllowOnFullscreenSpacesOfOtherApplications(NSWindow* aWindow) {
+  aWindow.styleMask |= NSWindowStyleMaskNonactivatingPanel;
 }
 
 static void InstallStandIn() {
-  NSWindow* key = [NSApp windowWithWindowNumber:sKeyBeforeResigning];
   RemoveStandIn();
+  NSWindow* key = FrontmostWindow();
   if (!mozilla::Preferences::GetBool("zen.widget.macos.activation-stand-in",
                                      true) ||
-      NSApp.isHidden || !key || !key.isVisible || key.isMiniaturized) {
+      NSApp.isHidden || !key) {
     return;
   }
   sStandIn = [[ZenActivationStandInWindow alloc]
@@ -72,10 +111,10 @@ static void InstallStandIn() {
   sStandIn.excludedFromWindowsMenu = YES;
   sStandIn.collectionBehavior = NSWindowCollectionBehaviorCanJoinAllSpaces |
                                 NSWindowCollectionBehaviorFullScreenAuxiliary |
-                                NSWindowCollectionBehaviorStationary |
                                 NSWindowCollectionBehaviorIgnoresCycle;
   sWindowToRaise = key.windowNumber;
   [sStandIn makeKeyAndOrderFront:nil];
+  AllowOnFullscreenSpacesOfOtherApplications(sStandIn);
 }
 
 static void OnApplicationActivated() {
@@ -88,8 +127,8 @@ static void OnApplicationActivated() {
     }
     if (window.isVisible && window.canBecomeKeyWindow &&
         window.level == NSNormalWindowLevel) {
-      RemoveStandIn();
       [window makeKeyAndOrderFront:nil];
+      RemoveStandIn();
       return;
     }
   }
@@ -116,14 +155,6 @@ static void OnApplicationActivated() {
                        queue:nil
                   usingBlock:^(NSNotification*) {
                     OnApplicationActivated();
-                  }];
-  [center addObserverForName:NSApplicationWillResignActiveNotification
-                      object:nil
-                       queue:nil
-                  usingBlock:^(NSNotification*) {
-                    NSWindow* key = NSApp.keyWindow ?: NSApp.mainWindow;
-                    sKeyBeforeResigning =
-                        key && key != sStandIn ? key.windowNumber : 0;
                   }];
   [center addObserverForName:NSApplicationDidResignActiveNotification
                       object:nil

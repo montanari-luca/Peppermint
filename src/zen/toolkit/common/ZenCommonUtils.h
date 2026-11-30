@@ -55,11 +55,14 @@ class ZenCommonUtils final : public nsIZenCommonUtils {
   // whichever application it belongs to.
   static void ReturnToPreviousApplicationInternal() {}
   static void KeepWindowsBehindPreviousApplicationInternal() {}
+  static bool IsActiveSpaceFullScreenInternal() { return false; }
 #else
   static auto PlayHapticFeedbackInternal() -> nsresult;
   static void ReturnToPreviousApplicationInternal();
   static void KeepWindowsBehindPreviousApplicationInternal();
+  static bool IsActiveSpaceFullScreenInternal();
 #endif
+  static bool GetPointerPositionInternal(int32_t* aX, int32_t* aY);
 };
 
 }  // namespace zen
