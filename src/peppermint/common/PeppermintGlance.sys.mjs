@@ -5,11 +5,13 @@
 /**
  * Glance on/off for Peppermint's settings, the palette and anything else with
  * a single toggle. Zen has no zen.glance.enabled pref any more: Glance is off
- * when its activation method is "none". Turning it off remembers the method so
- * turning it back on restores it instead of resetting it to Zen's default.
+ * when its activation modifiers are "none". Turning it off remembers them so
+ * turning it back on restores them instead of resetting them to Zen's default.
+ * Zen's UI migration (v10) carries an old zen.glance.activation-method value,
+ * "none" included, over to zen.glance.activation-modifiers.
  */
 
-const METHOD_PREF = "zen.glance.activation-method";
+const METHOD_PREF = "zen.glance.activation-modifiers";
 const PREVIOUS_PREF = "peppermint.glance.previous-activation-method";
 const OFF = "none";
 

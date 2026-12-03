@@ -1,10 +1,10 @@
 --- a/zen/glance/ZenGlanceManager.mjs
 +++ b/zen/glance/ZenGlanceManager.mjs
-@@ -387,6 +387,7 @@
-     }
+@@ -391,6 +391,7 @@
  
+     newTab.setAttribute("zen-glance-tab", true);
      currentTab.querySelector(".tab-content").appendChild(newTab);
 +    gZenWorkspaces?.invalidateStoredTabs();
-     newTab.setAttribute("zen-glance-tab", true);
      newTab.setAttribute("glance-id", glanceId);
      currentTab.setAttribute("glance-id", glanceId);
+ 

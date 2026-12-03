@@ -101,7 +101,7 @@ add_task(async function test_boolean_setting_offers_the_other_state() {
 });
 
 add_task(async function test_glance_toggle_keeps_the_activation_method() {
-  const pref = "zen.glance.activation-method";
+  const pref = "zen.glance.activation-modifiers";
   const on = byId("peppermint:setting-glance-on");
   const off = byId("peppermint:setting-glance-off");
   await SpecialPowers.pushPrefEnv({

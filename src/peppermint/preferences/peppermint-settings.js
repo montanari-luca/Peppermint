@@ -12,7 +12,7 @@ const kZenSingleToolbar = "zen.view.use-single-toolbar";
 
 /**
  * Binds a Glance on/off checkbox, and optionally its trigger menulist, to
- * zen.glance.activation-method: Glance is off when the method is "none".
+ * zen.glance.activation-modifiers: Glance is off when it is "none".
  *
  * @param {string} checkboxId The id of the on/off checkbox.
  * @param {string} [triggerId] The id of the menulist that picks the method.
@@ -860,7 +860,7 @@ Preferences.addAll([
     default: true,
   },
   {
-    id: "zen.glance.activation-method",
+    id: "zen.glance.activation-modifiers",
     type: "string",
     default: "ctrl",
   },

@@ -7,7 +7,7 @@ const { PeppermintGlance } = ChromeUtils.importESModule(
   "moz-src:///peppermint/common/PeppermintGlance.sys.mjs"
 );
 
-const METHOD = "zen.glance.activation-method";
+const METHOD = "zen.glance.activation-modifiers";
 const PREVIOUS = "peppermint.glance.previous-activation-method";
 
 add_setup(async function () {

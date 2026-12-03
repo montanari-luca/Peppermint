@@ -1,6 +1,6 @@
 --- a/zen/common/styles/zen-panel-ui.css
 +++ b/zen/common/styles/zen-panel-ui.css
-@@ -31,24 +31,43 @@
+@@ -52,24 +52,43 @@
    }
  
    @media (-moz-platform: linux) or ((-moz-platform: windows) and (not (-moz-windows-mica-popups))) {
@@ -54,7 +54,7 @@
      --panel-border-color: transparent;
  
      /* Remove the shadow for the native panels, as macos already
-@@ -59,8 +78,36 @@
+@@ -80,12 +99,36 @@
      --panel-box-shadow: none;
  
      &::part(content) {
@@ -64,7 +64,9 @@
 +      backdrop-filter: var(--zen-frosted-backdrop-strong);
 +      border-color: var(--panel-border-color);
      }
-+
+ 
+-    &[nonnative]::part(content) {
+-      background-color: var(--zen-panel-translucent-background) !important;
 +    @media (prefers-reduced-transparency: reduce) {
 +      background-color: var(--zen-popup-background-solid, rgb(244, 244, 246)) !important;
 +      --panel-background-color: var(--zen-popup-background-solid, rgb(244, 244, 246)) !important;
@@ -74,7 +76,7 @@
 +        background-color: var(--zen-popup-background-solid, rgb(244, 244, 246)) !important;
 +        backdrop-filter: none;
 +      }
-+    }
+     }
 +
 +    :root[zen-no-acrylic="true"] &::part(content) {
 +      backdrop-filter: none;
