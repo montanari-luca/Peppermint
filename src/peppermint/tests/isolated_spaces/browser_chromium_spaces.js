@@ -12,6 +12,9 @@ const { ChromeProfileMigrator } = ChromeUtils.importESModule(
 const { MigrationUtils } = ChromeUtils.importESModule(
   "moz-src:///browser/components/migration/MigrationUtils.sys.mjs"
 );
+const { MigratorBase } = ChromeUtils.importESModule(
+  "moz-src:///browser/components/migration/MigratorBase.sys.mjs"
+);
 
 add_task(function test_space_names() {
   Assert.equal(spaceNameFor("Google Chrome", "Work"), "Work (Google Chrome)");
@@ -21,6 +24,13 @@ add_task(function test_space_names() {
 });
 
 add_task(async function test_profile_bookmarks_get_an_isolated_space() {
+  // From macOS 26 on, a migrator reads another browser's data only after the
+  // user picks its folder. Firefox's own migration tests skip that the same way.
+  const needsFolder = MigratorBase.needsFolderSelectionToReadData;
+  MigratorBase.needsFolderSelectionToReadData = () => false;
+  registerCleanupFunction(() => {
+    MigratorBase.needsFolderSelectionToReadData = needsFolder;
+  });
   PeppermintChromiumSpaces.install();
   const dir = await IOUtils.createUniqueDirectory(
     PathUtils.tempDir,

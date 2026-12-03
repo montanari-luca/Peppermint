@@ -28,8 +28,15 @@ add_task(async function test_isolating_a_plain_space_makes_a_container() {
   );
 
   await waitForGuard();
-  const reopened = tabsWithUrl(PAGE).find(
-    t => t.getAttribute("zen-workspace-id") === plain.uuid
+  // The selected tab is reopened loaded, so it shows its address only once
+  // the restore has loaded it.
+  let reopened;
+  await TestUtils.waitForCondition(
+    () =>
+      (reopened = tabsWithUrl(PAGE).find(
+        t => t.getAttribute("zen-workspace-id") === plain.uuid
+      )),
+    "The page is open in the isolated space again"
   );
   Assert.equal(
     reopened?.userContextId,

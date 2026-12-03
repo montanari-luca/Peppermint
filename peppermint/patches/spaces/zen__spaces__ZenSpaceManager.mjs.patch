@@ -113,7 +113,7 @@
      const getFolderRoot = tab => {
        let root = tab?.group;
        while (root?.group) {
-@@ -514,31 +542,47 @@
+@@ -514,32 +542,48 @@
        }
        return root || tab;
      };
@@ -155,8 +155,8 @@
        } else {
 -        section.insertBefore(tab, section.firstChild);
 +        unpinned.push(node);
-+      }
-+    }
+       }
+     }
 +    if (removed.size) {
 +      const kept = tabs.filter(tab => !removed.has(tab));
 +      tabs.length = 0;
@@ -173,11 +173,12 @@
 +      const fragment = document.createDocumentFragment();
 +      for (const node of unpinned) {
 +        fragment.appendChild(node);
-       }
++      }
 +      section.prepend(fragment);
-     }
++    }
    }
  
+   /** @type {Map<Element, DocumentFragment>|null} */
 @@ -935,7 +979,7 @@
      this.activeWorkspace = activeWorkspace?.uuid;
      try {
@@ -227,22 +228,30 @@
      this.#deleteWorkspaceOwnedTabs(windowID);
  
      let workspacesData = this.getWorkspaces();
-@@ -1517,6 +1576,14 @@
+@@ -1517,6 +1576,22 @@
      );
      this.#propagateWorkspaceData(workspacesData);
      gBrowser.tabContainer._invalidateCachedVisibleTabs();
 +    if (!this.privateWindowOrDisabled) {
-+      // An isolated space's own container, and its site data, go with it.
-+      lazy.PeppermintIsolatedSpaces.onSpaceRemoved(
-+        windowID,
-+        removedContainerId,
-+        workspacesData
-+      ).catch(console.error);
++      // An isolated space's own container, and its site data, go with it,
++      // once the removal has reached the space cache. Deleting the container
++      // makes every window save the spaces that used it, and saving a space
++      // the cache still lists (the removal waits for the switch away from
++      // it) would bring the removed space back.
++      promise
++        .then(() =>
++          lazy.PeppermintIsolatedSpaces.onSpaceRemoved(
++            windowID,
++            removedContainerId,
++            workspacesData
++          )
++        )
++        .catch(console.error);
 +    }
      return promise;
    }
  
-@@ -1908,6 +1975,7 @@
+@@ -1908,6 +1983,7 @@
        }
      }
      gBrowser.tabContainer._invalidateCachedTabs();
@@ -250,7 +259,7 @@
      return true;
    }
  
-@@ -2012,7 +2080,10 @@
+@@ -2012,7 +2088,10 @@
    }
  
    _cancelSwipeAnimation() {
@@ -262,7 +271,7 @@
    }
  
    async #performWorkspaceChange(
-@@ -2749,7 +2820,7 @@
+@@ -2755,7 +2834,7 @@
      this.workspaceIcons.activeIndex = workspace.uuid;
      await this.#animateTabs(
        workspace,
@@ -271,7 +280,7 @@
        tabToSelect,
        {
          previousWorkspaceIndex,
-@@ -2774,12 +2845,17 @@
+@@ -2782,12 +2861,17 @@
        }
      }
  
@@ -295,7 +304,7 @@
        this._invalidateBookmarkContainers();
      }
  
-@@ -2907,16 +2983,22 @@
+@@ -2915,16 +2999,22 @@
        let label =
          ContextualIdentityService.getUserContextLabel(containerTabId) ||
          "Default";
@@ -320,7 +329,7 @@
        containerTabId,
      };
      return workspace;
-@@ -2947,6 +3029,18 @@
+@@ -2955,6 +3045,18 @@
          !child.hasAttribute("zen-essential")
      );
      let workspaceData = this.#createWorkspaceData(name, icon, containerTabId);
@@ -339,7 +348,7 @@
      if (!dontChange) {
        this.#prepareNewWorkspace(workspaceData);
        this.#createWorkspaceTabsSection(workspaceData, extraTabs);
-@@ -3011,13 +3105,20 @@
+@@ -3019,13 +3121,20 @@
  
    #allPinnedContainers() {
      const containers = [];
@@ -367,7 +376,7 @@
      }
      return containers.length ? containers : [this.pinnedTabsContainer];
    }
-@@ -3196,6 +3297,7 @@
+@@ -3209,6 +3318,7 @@
        isEmpty
      );
      document.documentElement.setAttribute("zen-has-empty-tab", isEmpty);
@@ -375,7 +384,7 @@
    }
  
    async onLocationChange(event) {
-@@ -3297,11 +3399,19 @@
+@@ -3310,11 +3420,19 @@
    async contextDeleteWorkspace() {
      const workspaceId =
        this.#contextMenuData?.workspaceId || this.activeWorkspace;
@@ -397,7 +406,7 @@
        },
      ]);
      if (Services.prompt.confirm(window, title, body)) {
-@@ -3376,11 +3486,28 @@
+@@ -3389,11 +3507,28 @@
  
    // Tab browser utilities
  
@@ -427,7 +436,7 @@
      if (
        triggeringPrincipal &&
        triggeringPrincipal.isAddonOrExpandedAddonPrincipal &&
-@@ -3472,6 +3599,24 @@
+@@ -3485,6 +3620,24 @@
    }
  
    // Session restore functions
@@ -452,7 +461,7 @@
    get allStoredTabs() {
      if (this._allStoredTabs) {
        return this._allStoredTabs;
-@@ -3759,6 +3904,7 @@
+@@ -3772,6 +3925,7 @@
          pinnedContainer.insertBefore(tab, pinnedContainer.lastChild);
        }
      }

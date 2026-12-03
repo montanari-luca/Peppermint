@@ -36,13 +36,14 @@ add_task(async function test_moved_tab_reopens_in_the_container() {
 
   await gZenWorkspaces.changeWorkspace(work);
   gBrowser.selectedTab = moved;
+  // Waiting for a load event would hang when the restore already finished.
   await TestUtils.waitForCondition(
     () =>
       moved.linkedBrowser.currentURI.spec === OTHER_PAGE &&
-      !moved.hasAttribute("pending"),
+      !moved.hasAttribute("pending") &&
+      !moved.hasAttribute("busy"),
     "The moved tab restores"
   );
-  await BrowserTestUtils.browserLoaded(moved.linkedBrowser).catch(() => {});
   Assert.ok(moved.linkedBrowser.canGoBack, "Its history came along");
   Assert.ok(
     !(await readCookie(moved)).includes("peppermint=outside"),
@@ -63,6 +64,7 @@ add_task(async function test_split_view_moves_together() {
   await SpecialPowers.popPrefEnv();
 
   const left = await BrowserTestUtils.openNewForegroundTab(gBrowser, PAGE);
+  await settleTabSwitch();
   const right = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
     OTHER_PAGE
@@ -73,15 +75,23 @@ add_task(async function test_split_view_moves_together() {
     "Split"
   );
 
+  // The split moves into a space in the background; the guard must still
+  // reopen both panes there.
   gZenWorkspaces.moveTabToWorkspace(left, work.uuid);
+  const inWork = () =>
+    allSpaceTabs(window).filter(
+      t =>
+        t.getAttribute("zen-workspace-id") === work.uuid &&
+        !t.closing &&
+        !t.hasAttribute("zen-empty-tab")
+    );
+  await TestUtils.waitForCondition(
+    () => inWork().length == 2,
+    "Both panes reach the isolated space"
+  );
   await waitForGuard();
 
-  const tabs = gBrowser.tabs.filter(
-    t =>
-      t.getAttribute("zen-workspace-id") === work.uuid &&
-      !t.closing &&
-      !t.hasAttribute("zen-empty-tab")
-  );
+  const tabs = inWork();
   Assert.equal(tabs.length, 2, "Both panes reached the isolated space");
   for (const t of tabs) {
     Assert.equal(t.userContextId, work.containerTabId, "in its container");

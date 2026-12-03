@@ -14,3 +14,10 @@ peppermint-space-isolate-button = Isolate
 peppermint-space-isolated-locked = This space is isolated. Turn off “Isolate this space” to choose another profile.
 peppermint-space-own-container = Own profile
 peppermint-space-delete-isolated-body = Are you sure you want to delete { $name }? Its tabs, and the cookies, sign-ins and site data of its profile, will be deleted. This cannot be undone.
+
+# The other items of the space menu have no accesskey (each is reached by its
+# first letter), and a menu must give every item one or none, so Delete Space
+# goes without it too. "D" still reaches it. Zen's translations keep working.
+# peppermint: keep-translations zen-workspaces-panel-context-delete
+zen-workspaces-panel-context-delete =
+    .label = Delete Space

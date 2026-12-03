@@ -7,10 +7,13 @@ const { PeppermintIsolatedSpaces: Isolated, colorForSpace } =
   ChromeUtils.importESModule(
     "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpaces.sys.mjs"
   );
-const { PeppermintIsolatedSpacesWindow, moveTabStateToContainer } =
-  ChromeUtils.importESModule(
-    "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpacesWindow.sys.mjs"
-  );
+const {
+  PeppermintIsolatedSpacesWindow,
+  allSpaceTabs,
+  moveTabStateToContainer,
+} = ChromeUtils.importESModule(
+  "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpacesWindow.sys.mjs"
+);
 const { ContextualIdentityService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs"
 );
@@ -21,8 +24,22 @@ const OTHER_PAGE = "https://example.org/browser/";
 const createdSpaces = [];
 const createdContainers = [];
 
+/**
+ * Waits until the last tab switch has finished, layers included. Switching
+ * again before that makes Firefox's tab switcher log an assertion failure.
+ *
+ * @param {Window} [win]
+ */
+async function settleTabSwitch(win = window) {
+  await TestUtils.waitForCondition(
+    () => !win.gBrowser._switcher,
+    "The last tab switch finished"
+  );
+}
+
 /** Creates a space (it becomes active) and removes it after the test. */
 async function createSpace(name, containerTabId = 0) {
+  await settleTabSwitch();
   const space = await gZenWorkspaces.createAndSaveWorkspace(
     name,
     undefined,
@@ -30,6 +47,7 @@ async function createSpace(name, containerTabId = 0) {
     containerTabId
   );
   createdSpaces.push(space.uuid);
+  await settleTabSwitch();
   return gZenWorkspaces.getWorkspaceFromId(space.uuid);
 }
 
@@ -51,7 +69,7 @@ function isolation(win = window) {
 /** Waits for the guard to settle: no tab of an isolated space in the wrong container. */
 async function waitForGuard(win = window) {
   await TestUtils.waitForCondition(() => {
-    for (const tab of win.gBrowser.tabs) {
+    for (const tab of allSpaceTabs(win)) {
       const owner = win.gZenWorkspaces.getWorkspaceFromId(
         tab.getAttribute("zen-workspace-id")
       );
@@ -71,7 +89,7 @@ async function waitForGuard(win = window) {
 }
 
 function tabsWithUrl(url, win = window) {
-  return win.gBrowser.tabs.filter(
+  return allSpaceTabs(win).filter(
     tab => tab.linkedBrowser.currentURI.spec === url && !tab.closing
   );
 }
@@ -98,6 +116,7 @@ add_setup(async function () {
   registerCleanupFunction(async () => {
     for (const uuid of createdSpaces.reverse()) {
       if (space(uuid)) {
+        await settleTabSwitch();
         await gZenWorkspaces.removeWorkspace(uuid);
       }
     }
