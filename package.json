@@ -27,6 +27,8 @@
     "sync:l10n": "node scripts/run-python.mjs scripts/update_ff.py --just-l10n",
     "lint": "npm run tokens -- --check && cd engine && ./mach lint zen peppermint",
     "lint:fix": "npm run lint -- --fix",
+    "typecheck": "tsc -p tsconfig.json",
+    "mac-localizations": "python3 scripts/update_mac_localizations.py",
     "reset-ff": "surfer reset",
     "surfer": "surfer",
     "test": "node scripts/run-python.mjs scripts/run_tests.py",

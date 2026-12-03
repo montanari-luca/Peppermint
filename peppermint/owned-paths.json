@@ -13,7 +13,6 @@
     "README.md",
     "configs/common/mozconfig",
     "configs/dumps/search-config-v2.json",
-    "docs/contribute.md",
     "docs/live-folders-specs.md",
     "eslint.config.mjs",
     "package.json",
@@ -36,6 +35,7 @@
   "deleted": [
     ".github/workflows/check-candidate-release.yml",
     ".github/workflows/issue-metrics.yml",
+    ".github/workflows/pr-title.yml",
     ".github/workflows/sync-external-patches.yml",
     ".github/workflows/sync-upstream.yml",
     ".github/workflows/twilight-release-schedule.yml",
