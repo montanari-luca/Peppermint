@@ -19,6 +19,7 @@ DIRS += [
     "janitor",
     "library",
     "lookalike",
+    "mint",
     "notepad",
     "omni-utils",
     "palette",

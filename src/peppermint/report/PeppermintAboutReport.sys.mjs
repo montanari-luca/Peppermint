@@ -9,6 +9,9 @@ const PAGE_URL = "chrome://browser/content/peppermint-report/report.xhtml";
 /**
  * about:report, what Peppermint did for the user over a week, a month or a
  * year. A privileged page in the parent process (like about:saved).
+ *
+ * The page lives at mint://report (MintPages); this old address is replaced by
+ * it as soon as it loads.
  */
 export class PeppermintAboutReport {
   QueryInterface = ChromeUtils.generateQI([nsIAboutModule]);

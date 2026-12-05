@@ -5,7 +5,7 @@
 /**
  * Tab lifecycle: an idle tab is closed into the archive after
  * `peppermint.tab-archive.hours` (0 turns that off), and a tab can be snoozed
- * until a later time. Both can be opened again from about:archive, in the
+ * until a later time. Both can be opened again from mint://archive, in the
  * Space they came from. Pinned tabs, Essentials, folders, split views and
  * private windows are never touched (see `isArchivable`).
  */

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * about:vault: shows the lock screen, the setup steps or the sections,
+ * mint://vault: shows the lock screen, the setup steps or the sections,
  * depending on PeppermintVault.state, and re-renders whenever that changes.
  */
 

@@ -134,7 +134,8 @@ function attachMintDocument(browsingContext) {
   } catch {
     return;
   }
-  if (uri?.scheme !== "mint") {
+  // The other mint: pages are privileged pages with no editor.
+  if (!parseNoteURL(uri?.spec)) {
     return;
   }
   const global = browsingContext.currentWindowGlobal;

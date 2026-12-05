@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * about:saved: lists the articles saved for offline reading, and opens,
+ * mint://saved: lists the articles saved for offline reading, and opens,
  * searches and removes them.
  */
 

@@ -10,6 +10,9 @@ const PAGE_URL = "chrome://browser/content/peppermint-archive/archive.xhtml";
  * about:archive, the tabs that were archived or snoozed. It is a privileged
  * page in the parent process (like about:saved), so it reads the store
  * directly.
+ *
+ * The page lives at mint://archive (MintPages); this old address is replaced by
+ * it as soon as it loads.
  */
 export class PeppermintAboutArchive {
   QueryInterface = ChromeUtils.generateQI([nsIAboutModule]);

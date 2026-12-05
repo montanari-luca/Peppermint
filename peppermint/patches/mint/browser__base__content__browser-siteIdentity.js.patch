@@ -1,0 +1,19 @@
+--- a/browser/base/content/browser-siteIdentity.js
++++ b/browser/base/content/browser-siteIdentity.js
+@@ -4,6 +4,7 @@
+ 
+ ChromeUtils.defineESModuleGetters(this, {
+   ExtensionUtils: "resource://gre/modules/ExtensionUtils.sys.mjs",
++  MintPages: "moz-src:///peppermint/mint/MintPages.sys.mjs",
+   QWACs: "moz-src:///security/manager/ssl/QWACs.sys.mjs",
+ });
+ 
+@@ -1262,6 +1263,8 @@
+           flags & Ci.nsIAboutModule.IS_SECURE_CHROME_UI
+         );
+       }
++    } else if (uri.schemeIs("mint")) {
++      this._isSecureInternalUI = MintPages.isChromePage(uri);
+     } else {
+       this._isSecureInternalUI = false;
+     }

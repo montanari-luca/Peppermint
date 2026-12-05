@@ -166,7 +166,7 @@ add_task(async function test_list_filters_and_actions() {
 
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
-    "about:saved"
+    "mint://saved"
   );
   const browser = tab.linkedBrowser;
   await TestUtils.waitForCondition(

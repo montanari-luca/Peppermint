@@ -15,6 +15,9 @@ import {
 const { PeppermintActivity } = ChromeUtils.importESModule(
   "moz-src:///peppermint/common/PeppermintActivity.sys.mjs"
 );
+const { MintPages } = ChromeUtils.importESModule(
+  "moz-src:///peppermint/mint/MintPages.sys.mjs"
+);
 
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 
@@ -44,7 +47,6 @@ const CARDS = [
   { id: "report", l10nId: "zen-homepage-card-report", field: "report" },
 ];
 
-const REPORT_URL = "about:report";
 
 function htmlElement(tag, attributes = {}) {
   const node = document.createElementNS(HTML_NS, tag);
@@ -316,7 +318,7 @@ class ZenHomepageController {
       if (card.id === "report") {
         cardEl.setAttribute("role", "link");
         cardEl.setAttribute("tabindex", "0");
-        const open = () => window.openTrustedLinkIn(REPORT_URL, "tab");
+        const open = () => MintPages.open(window, "report");
         cardEl.addEventListener("click", open);
         cardEl.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {

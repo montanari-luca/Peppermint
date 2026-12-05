@@ -18,6 +18,7 @@ BROWSER_CHROME_MANIFESTS += [
     "janitor/browser.toml",
     "library/browser.toml",
     "lookalike/browser.toml",
+    "mint/browser.toml",
     "new_tab/browser.toml",
     "notepad/browser.toml",
     "omni_utils/browser.toml",

@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Peppermint Vault: a protected, dedicated page (about:vault) for the data
+ * Peppermint Vault: a protected, dedicated page (mint://vault) for the data
  * Peppermint keeps for autofill, starting with saved logins. Nothing changes
  * until the user opts in from the password settings. See
  * PeppermintVaultSession for locking and PeppermintVaultRegistry for how
@@ -20,8 +20,9 @@ import { PeppermintVaultRegistry } from "moz-src:///peppermint/vault/PeppermintV
 import { PeppermintVaultSession } from "moz-src:///peppermint/vault/PeppermintVaultSession.sys.mjs";
 import { CodesSection } from "moz-src:///peppermint/vault/PeppermintVaultCodes.sys.mjs";
 import { LoginsSection } from "moz-src:///peppermint/vault/PeppermintVaultLogins.sys.mjs";
+import { MintPages } from "moz-src:///peppermint/mint/MintPages.sys.mjs";
 
-export const VAULT_URL = "about:vault";
+export const VAULT_URL = MintPages.url("vault");
 
 export const PREFS = {
   enabled: "peppermint.vault.enabled",
@@ -270,7 +271,7 @@ class PeppermintVaultImpl {
   }
 }
 
-// Startup only imports this module once Vault is on, but about:vault and
+// Startup only imports this module once Vault is on, but mint://vault and
 // the settings import it while it is still off, and need the sections then.
 PeppermintVaultRegistry.register(LoginsSection);
 PeppermintVaultRegistry.register(CodesSection);

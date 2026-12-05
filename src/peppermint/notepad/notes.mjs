@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * about:notes: lists the notes, and opens, searches and deletes them.
+ * mint://notes: lists the notes, and opens, searches and deletes them.
  */
 
 const { NOTES_CHANGED_TOPIC, deleteNote, listNotes } =

@@ -31,7 +31,7 @@ add_task(async function test_saved_page_lists_opens_and_removes() {
 
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
-    "about:saved"
+    "mint://saved"
   );
   const browser = tab.linkedBrowser;
 
@@ -72,7 +72,7 @@ add_task(async function test_saved_page_lists_opens_and_removes() {
   ok(state.text.includes("Saved body text"), "It shows the saved text");
 
   // Back on the list, removing the article empties it.
-  const back = BrowserTestUtils.waitForLocationChange(gBrowser, "about:saved");
+  const back = BrowserTestUtils.waitForLocationChange(gBrowser, "mint://saved");
   gBrowser.goBack();
   await back;
   await TestUtils.waitForCondition(
@@ -110,7 +110,7 @@ add_task(async function test_clear_all_asks_twice() {
   });
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
-    "about:saved"
+    "mint://saved"
   );
   const browser = tab.linkedBrowser;
   await TestUtils.waitForCondition(

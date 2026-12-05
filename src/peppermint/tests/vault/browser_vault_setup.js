@@ -18,7 +18,7 @@ function doc(tab) {
 async function openVault() {
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
-    "about:vault"
+    "mint://vault"
   );
   await TestUtils.waitForCondition(
     () => doc(tab)?.getElementById("vault-root")?.childElementCount,

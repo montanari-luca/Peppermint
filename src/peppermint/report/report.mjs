@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * about:report: shows what Peppermint did for the user over a week, a month
+ * mint://report: shows what Peppermint did for the user over a week, a month
  * or a year, and turns it into an image to share.
  */
 

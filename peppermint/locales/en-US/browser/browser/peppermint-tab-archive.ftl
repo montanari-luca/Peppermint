@@ -10,7 +10,7 @@ peppermint-archive-result-archived = Archived { $date }
 peppermint-archive-result-snoozed = Snoozed until { $date }
 peppermint-archive-restore = Restore
 
-## Archive page (about:archive)
+## Archive page (mint://archive)
 
 peppermint-archive-title = Tab archive
 

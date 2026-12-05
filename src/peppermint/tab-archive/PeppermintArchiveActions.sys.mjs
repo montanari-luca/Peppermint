@@ -14,6 +14,7 @@ import {
   snoozeTab,
   snoozeTime,
 } from "moz-src:///peppermint/tab-archive/PeppermintTabArchive.sys.mjs";
+import { MintPages } from "moz-src:///peppermint/mint/MintPages.sys.mjs";
 
 const lazy = {};
 
@@ -70,7 +71,7 @@ export function archiveActions() {
       "open-tab-archive",
       "peppermint-action-open-tab-archive",
       `${ICONS}history.svg`,
-      window => window.openTrustedLinkIn("about:archive", "tab"),
+      window => MintPages.open(window, "archive"),
       window => !lazy.PrivateBrowsingUtils.isWindowPrivate(window)
     ),
     action(

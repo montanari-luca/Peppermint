@@ -10,6 +10,9 @@ const PAGE_URL = "chrome://browser/content/peppermint-reader/saved.xhtml";
  * about:saved, the list of articles saved for offline reading. It is a
  * privileged page in the parent process (like about:downloads), so it reads
  * the store directly.
+ *
+ * The page lives at mint://saved (MintPages); this old address is replaced by
+ * it as soon as it loads.
  */
 export class PeppermintAboutSaved {
   QueryInterface = ChromeUtils.generateQI([nsIAboutModule]);

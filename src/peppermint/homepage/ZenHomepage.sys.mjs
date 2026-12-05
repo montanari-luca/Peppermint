@@ -292,6 +292,7 @@ async function queryTopSite() {
      WHERE hidden = 0
        AND visit_count > 0
        AND url NOT LIKE :about
+       AND url NOT LIKE :mint
        AND url NOT LIKE :chrome
        AND url NOT LIKE :resource
        AND url NOT LIKE :extension
@@ -301,6 +302,7 @@ async function queryTopSite() {
      LIMIT 1`,
     {
       about: "about:%",
+      mint: "mint:%",
       chrome: "chrome:%",
       resource: "resource:%",
       extension: "moz-extension:%",
@@ -332,10 +334,12 @@ async function queryVisitedOrigins() {
        AND visit_count > 0
        AND rev_host <> '.'
        AND url NOT LIKE :about
+       AND url NOT LIKE :mint
        AND url NOT LIKE :chrome
        AND url NOT LIKE :extension`,
     {
       about: "about:%",
+      mint: "mint:%",
       chrome: "chrome:%",
       extension: "moz-extension:%",
     }

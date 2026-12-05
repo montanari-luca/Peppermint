@@ -21,7 +21,7 @@ async function waitFor(tab, selector, message) {
 async function openVault() {
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
-    "about:vault"
+    "mint://vault"
   );
   await TestUtils.waitForCondition(
     () => doc(tab)?.getElementById("vault-root")?.childElementCount,
@@ -200,12 +200,12 @@ add_task(async function test_legacy_about_logins_redirects() {
   PeppermintVault.testing.watchWindow(window);
   const tab = BrowserTestUtils.addTab(gBrowser, "about:logins?filter=example");
   await TestUtils.waitForCondition(
-    () => tab.linkedBrowser.currentURI.spec.startsWith("about:vault"),
-    "about:logins is redirected to about:vault"
+    () => tab.linkedBrowser.currentURI.spec.startsWith("mint://vault"),
+    "about:logins is redirected to mint://vault"
   );
   Assert.equal(
     tab.linkedBrowser.currentURI.spec,
-    "about:vault?filter=example",
+    "mint://vault?filter=example",
     "The filter is kept"
   );
   BrowserTestUtils.removeTab(tab);

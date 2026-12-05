@@ -13,6 +13,7 @@ import {
   devActions,
   tabActions,
 } from "moz-src:///peppermint/palette/PeppermintPaletteTabs.sys.mjs";
+import { MintPages } from "moz-src:///peppermint/mint/MintPages.sys.mjs";
 
 const PREF_UNDERPOWERED = "zen.underpowered.enabled";
 
@@ -159,13 +160,13 @@ const ACTIONS = [
     "open-notes",
     "zen-action-open-notes",
     "chrome://browser/skin/zen-icons/tab.svg",
-    window => window.openTrustedLinkIn("about:notes", "tab")
+    window => MintPages.open(window, "notes")
   ),
   action(
     "open-vault",
     "zen-action-open-vault",
     "chrome://browser/skin/zen-icons/passwords.svg",
-    window => window.openTrustedLinkIn("about:vault", "tab"),
+    window => MintPages.open(window, "vault"),
     () => lazy.PeppermintVault.isEnabled
   ),
   action(
@@ -199,7 +200,7 @@ const ACTIONS = [
     "open-report",
     "zen-action-open-report",
     "chrome://browser/skin/zen-icons/tracking-protection.svg",
-    window => window.openTrustedLinkIn("about:report", "tab")
+    window => MintPages.open(window, "report")
   ),
   action(
     "manage-url-snippets",

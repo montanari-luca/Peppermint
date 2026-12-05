@@ -3,7 +3,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 EXTRA_JS_MODULES += [
-    "ZenUBNotepadProvider.sys.mjs",
     "ZenUrlbarProviderSnippets.sys.mjs",
 ]
 

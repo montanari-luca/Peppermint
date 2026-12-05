@@ -179,7 +179,7 @@ add_task(async function test_collects_causes_and_fixes() {
 async function openReport() {
   const tab = await BrowserTestUtils.openNewForegroundTab(
     gBrowser,
-    "about:report"
+    "mint://report"
   );
   const doc = tab.linkedBrowser.contentDocument;
   await TestUtils.waitForCondition(() => {
@@ -263,7 +263,7 @@ add_task(async function test_report_before_any_launch_and_when_off() {
   await SpecialPowers.pushPrefEnv({
     set: [["peppermint.startup-doctor.enabled", false]],
   });
-  tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:report");
+  tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "mint://report");
   doc = tab.linkedBrowser.contentDocument;
   await TestUtils.waitForCondition(
     () =>

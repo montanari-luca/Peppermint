@@ -83,6 +83,16 @@ const FEATURES = [
     phase: PAINT,
     run: win => loadStyle(win, IDLE_STYLE_URL),
   },
+  // A restored about:notes (or other old address) tab loads before delayed
+  // startup too.
+  {
+    name: "Mint pages",
+    phase: PAINT,
+    run: win =>
+      load("moz-src:///peppermint/mint/MintPages.sys.mjs").MintPages.watchWindow(
+        win
+      ),
+  },
   // A restored mint:// tab loads before delayed startup.
   {
     name: "Notepad watcher",
@@ -186,6 +196,14 @@ const FEATURES = [
       load(
         "moz-src:///peppermint/urlbar/PeppermintUrlbarProviderPopularSites.sys.mjs"
       ).registerPopularSitesProvider(),
+  },
+  {
+    name: "Mint pages suggestions",
+    phase: DELAYED,
+    run: () =>
+      load(
+        "moz-src:///peppermint/mint/PeppermintUrlbarProviderMintPages.sys.mjs"
+      ).registerMintPagesProvider(),
   },
   {
     name: "Tab search",
@@ -370,7 +388,7 @@ const FEATURES = [
 ];
 
 // Each feature starts independently: one failing never blocks the others.
-// The startup doctor times each one in the first window (see about:report).
+// The startup doctor times each one in the first window (see mint://report).
 function start(feature, win) {
   try {
     lazy.PeppermintStartupDoctor.measure(

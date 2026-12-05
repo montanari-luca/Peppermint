@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * Times every launch so about:report can say what makes startup slow and
+ * Times every launch so mint://report can say what makes startup slow and
  * offer a fix. Each launch keeps how long the first window took to appear and
  * the session to come back, and how long each Peppermint feature took to
  * start in that window. The last LAUNCHES launches live in
@@ -235,7 +235,7 @@ function featureFor(name) {
 }
 
 /**
- * Everything the Startup section of about:report shows.
+ * Everything the Startup section of mint://report shows.
  *
  * @returns {Promise<object>} `{ enabled, launches, lastMs, typicalMs,
  *   restoredMs, slowest, extensions, tips }`. Times are in

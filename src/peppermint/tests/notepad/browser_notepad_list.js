@@ -106,7 +106,7 @@ add_task(async function test_notes_page() {
   await saveNote(crypto.randomUUID(), "# Beta note\n\nabout bananas", null, {
     url: PAGE,
   });
-  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:notes");
+  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "mint://notes");
   const browser = tab.linkedBrowser;
   try {
     await TestUtils.waitForCondition(

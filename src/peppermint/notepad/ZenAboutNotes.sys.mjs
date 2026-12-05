@@ -6,6 +6,12 @@ const { nsIAboutModule } = Ci;
 
 const PAGE_URL = "chrome://browser/content/zen-notepad/notes.xhtml";
 
+/**
+ * about:notes, the list of notes.
+ *
+ * The page lives at mint://notes (MintPages); this old address is replaced by
+ * it as soon as it loads.
+ */
 export class ZenAboutNotes {
   QueryInterface = ChromeUtils.generateQI([nsIAboutModule]);
 

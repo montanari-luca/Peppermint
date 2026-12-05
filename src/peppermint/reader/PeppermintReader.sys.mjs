@@ -22,6 +22,7 @@ import {
   saveArticle,
   setRead,
 } from "moz-src:///peppermint/reader/PeppermintReaderStore.sys.mjs";
+import { MintPages } from "moz-src:///peppermint/mint/MintPages.sys.mjs";
 
 const lazy = {};
 
@@ -33,7 +34,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   saveNote: "resource:///modules/zen/notepad/ZenNotepadStore.sys.mjs",
 });
 
-export const SAVED_ARTICLES_URL = "about:saved";
+export const SAVED_ARTICLES_URL = MintPages.url("saved");
 
 const FTL_FILE = "browser/peppermint-reader.ftl";
 const STYLE_URL = "chrome://browser/content/zen-styles/peppermint-reader.css";

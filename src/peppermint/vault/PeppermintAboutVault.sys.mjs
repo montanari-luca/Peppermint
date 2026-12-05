@@ -9,6 +9,9 @@ const PAGE_URL = "chrome://browser/content/peppermint-vault/vault.xhtml";
 /**
  * about:vault. A privileged page in the parent process (like about:saved), so
  * it talks to the Vault modules directly and needs no actor.
+ *
+ * The page lives at mint://vault (MintPages); this old address is replaced by
+ * it as soon as it loads.
  */
 export class PeppermintAboutVault {
   QueryInterface = ChromeUtils.generateQI([nsIAboutModule]);

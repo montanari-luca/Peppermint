@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
- * about:archive: lists the tabs that were archived or snoozed, and restores,
+ * mint://archive: lists the tabs that were archived or snoozed, and restores,
  * searches and removes them.
  */
 

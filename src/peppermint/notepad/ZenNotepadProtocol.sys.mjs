@@ -8,11 +8,6 @@ import {
   NOTEPAD_TOOLBAR_ACTIONS,
 } from "resource:///modules/zen/notepad/ZenNotepadAssets.mjs";
 
-const PROTOCOL_FLAGS =
-  Ci.nsIProtocolHandler.URI_DANGEROUS_TO_LOAD |
-  Ci.nsIProtocolHandler.URI_IS_LOCAL_RESOURCE |
-  Ci.nsIProtocolHandler.URI_IS_POTENTIALLY_TRUSTWORTHY;
-
 function buildNotePageHtml(css) {
   return `<!DOCTYPE html>
 <html>
@@ -361,36 +356,32 @@ body {
 
 const PAGE_HTML = buildNotePageHtml(NOTE_CSS);
 
-export class MintProtocolHandler {
-  scheme = "mint";
-  defaultPort = -1;
-  protocolFlags = PROTOCOL_FLAGS;
-
-  allowPort() {
-    return false;
-  }
-
-  newChannel(uri, loadInfo) {
-    if (!parseNoteURL(uri.spec)) {
-      throw Components.Exception(
-        `Unknown mint URL: ${uri.spec}`,
-        Cr.NS_ERROR_MALFORMED_URI
-      );
-    }
-    const input = Cc["@mozilla.org/io/string-input-stream;1"].createInstance(
-      Ci.nsIStringInputStream
+/**
+ * The note editor page for mint://note[/<id>] (MintProtocol serves the other
+ * mint: addresses).
+ *
+ * @param {nsIURI} uri
+ * @param {nsILoadInfo} loadInfo
+ * @returns {nsIChannel}
+ */
+export function newNoteChannel(uri, loadInfo) {
+  if (!parseNoteURL(uri.spec)) {
+    throw Components.Exception(
+      `Unknown mint URL: ${uri.spec}`,
+      Cr.NS_ERROR_MALFORMED_URI
     );
-    input.setUTF8Data(PAGE_HTML);
-    const channel = Cc["@mozilla.org/network/input-stream-channel;1"]
-      .createInstance(Ci.nsIInputStreamChannel)
-      .QueryInterface(Ci.nsIChannel);
-    channel.setURI(uri);
-    channel.loadInfo = loadInfo;
-    channel.contentStream = input;
-    channel.contentType = "text/html";
-    channel.contentCharset = "UTF-8";
-    return channel;
   }
-
-  QueryInterface = ChromeUtils.generateQI(["nsIProtocolHandler"]);
+  const input = Cc["@mozilla.org/io/string-input-stream;1"].createInstance(
+    Ci.nsIStringInputStream
+  );
+  input.setUTF8Data(PAGE_HTML);
+  const channel = Cc["@mozilla.org/network/input-stream-channel;1"]
+    .createInstance(Ci.nsIInputStreamChannel)
+    .QueryInterface(Ci.nsIChannel);
+  channel.setURI(uri);
+  channel.loadInfo = loadInfo;
+  channel.contentStream = input;
+  channel.contentType = "text/html";
+  channel.contentCharset = "UTF-8";
+  return channel;
 }

@@ -2,6 +2,8 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+import { MintPages } from "moz-src:///peppermint/mint/MintPages.sys.mjs";
+
 /**
  * Every feature Peppermint adds, in one list. The features pane in Settings
  * reads it, and so will the feature tour and the shortcut sheet.
@@ -117,7 +119,7 @@ export const FEATURES = [
     category: "privacy",
     icon: "passwords.svg",
     pref: "peppermint.vault.enabled",
-    url: "about:vault",
+    url: MintPages.url("vault"),
     startup: "PeppermintVault",
   },
 
@@ -133,7 +135,7 @@ export const FEATURES = [
     id: "tab-archive",
     category: "tabs",
     icon: "history.svg",
-    url: "about:archive",
+    url: MintPages.url("archive"),
     startup: "PeppermintTabArchive",
   },
   {
@@ -198,13 +200,13 @@ export const FEATURES = [
     id: "notepad",
     category: "tools",
     icon: "edit-theme.svg",
-    url: "about:notes",
+    url: MintPages.url("notes"),
   },
   {
     id: "reader",
     category: "tools",
     icon: "reader-mode.svg",
-    url: "about:saved",
+    url: MintPages.url("saved"),
     command: "View:ReaderView",
     startup: "PeppermintReader",
   },
@@ -229,7 +231,7 @@ export const FEATURES = [
     id: "report",
     category: "tools",
     icon: "sliders.svg",
-    url: "about:report",
+    url: MintPages.url("report"),
   },
   {
     id: "homepage",
@@ -260,7 +262,7 @@ export const FEATURES = [
     category: "system",
     icon: "bolt.svg",
     pref: "peppermint.startup-doctor.enabled",
-    url: "about:report",
+    url: MintPages.url("report"),
     added: 2,
   },
   {
