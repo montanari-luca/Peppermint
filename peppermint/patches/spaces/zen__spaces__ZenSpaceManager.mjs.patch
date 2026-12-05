@@ -8,10 +8,10 @@
  import { ZenSpacesSwipe } from "resource:///modules/zen/ZenSpacesSwipe.mjs";
  
  const lazy = {};
-@@ -13,11 +12,20 @@
-   ZenKeyboardShortcuts:
+@@ -14,11 +13,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
      "resource:///modules/zen/kbs/ZenKeyboardShortcuts.sys.mjs",
    ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
+   ZenSpaceLock: "resource:///modules/zen/ZenSpaceLock.sys.mjs",
 +  ZenHomepage: "resource:///modules/zen/homepage/ZenHomepage.sys.mjs",
 +  PeppermintIsolatedSpaces:
 +    "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpaces.sys.mjs",
@@ -30,7 +30,7 @@
    { global: "current" }
  );
  
-@@ -159,7 +167,7 @@
+@@ -160,7 +168,7 @@ class nsZenWorkspaces {
        document.documentElement.setAttribute("zen-private-window", "true");
      }
  
@@ -39,7 +39,7 @@
      window.addEventListener("resize", onWindowResize);
      window.addEventListener(
        "unload",
-@@ -255,11 +263,10 @@
+@@ -256,11 +264,10 @@ class nsZenWorkspaces {
          return this._emptyTab;
        }
  
@@ -54,7 +54,7 @@
        let tab = gZenUIManager.openAndChangeToTab(newTabUrl);
  
        // Set workspace ID if available
-@@ -327,6 +334,13 @@
+@@ -328,6 +335,13 @@ class nsZenWorkspaces {
      );
    }
  
@@ -68,7 +68,7 @@
    get shouldAnimateEssentials() {
      return this.containerSpecificEssentials || !!this.creatingWorkspaceId;
    }
-@@ -364,6 +378,7 @@
+@@ -365,6 +379,7 @@ class nsZenWorkspaces {
      if (markupTabs.length) {
        gBrowser.tabContainer._invalidateCachedTabs();
      }
@@ -76,7 +76,7 @@
      for (const workspace of workspaces) {
        this.workspaceElement(workspace.uuid)?.checkPinsExistence();
      }
-@@ -498,15 +513,28 @@
+@@ -499,15 +514,28 @@ class nsZenWorkspaces {
      workspaceWrapper.checkPinsExistence();
    }
  
@@ -113,7 +113,7 @@
      const getFolderRoot = tab => {
        let root = tab?.group;
        while (root?.group) {
-@@ -514,32 +542,48 @@
+@@ -515,31 +543,47 @@ class nsZenWorkspaces {
        }
        return root || tab;
      };
@@ -155,8 +155,8 @@
        } else {
 -        section.insertBefore(tab, section.firstChild);
 +        unpinned.push(node);
-       }
-     }
++      }
++    }
 +    if (removed.size) {
 +      const kept = tabs.filter(tab => !removed.has(tab));
 +      tabs.length = 0;
@@ -173,13 +173,12 @@
 +      const fragment = document.createDocumentFragment();
 +      for (const node of unpinned) {
 +        fragment.appendChild(node);
-+      }
+       }
 +      section.prepend(fragment);
-+    }
+     }
    }
  
-   /** @type {Map<Element, DocumentFragment>|null} */
-@@ -935,7 +979,7 @@
+@@ -936,7 +980,7 @@ class nsZenWorkspaces {
      this.activeWorkspace = activeWorkspace?.uuid;
      try {
        if (activeWorkspace) {
@@ -188,7 +187,7 @@
          gZenThemePicker.onWorkspaceChange(activeWorkspace);
        }
      } catch (e) {
-@@ -963,9 +1007,16 @@
+@@ -964,9 +1008,16 @@ class nsZenWorkspaces {
      this.#fixTabPositions();
      this.onWindowResize();
  
@@ -206,7 +205,7 @@
      window.addEventListener("TabAddedToEssentials", tabUpdateListener);
      window.addEventListener("TabRemovedFromEssentials", tabUpdateListener);
      window.addEventListener("TabPinned", tabUpdateListener);
-@@ -1373,6 +1424,12 @@
+@@ -1377,6 +1428,12 @@ class nsZenWorkspaces {
    }
  
    #contextMenuData = null;
@@ -219,7 +218,7 @@
    updateWorkspaceActionsMenu(event) {
      if (event.target.id !== "zenWorkspaceMoreActions") {
        return;
-@@ -1501,6 +1558,8 @@
+@@ -1555,6 +1612,8 @@ class nsZenWorkspaces {
  
    removeWorkspace(windowID) {
      let { promise, resolve } = Promise.withResolvers();
@@ -228,7 +227,7 @@
      this.#deleteWorkspaceOwnedTabs(windowID);
  
      let workspacesData = this.getWorkspaces();
-@@ -1517,6 +1576,22 @@
+@@ -1571,6 +1630,22 @@ class nsZenWorkspaces {
      );
      this.#propagateWorkspaceData(workspacesData);
      gBrowser.tabContainer._invalidateCachedVisibleTabs();
@@ -251,7 +250,7 @@
      return promise;
    }
  
-@@ -1908,6 +1983,7 @@
+@@ -1963,6 +2038,7 @@ class nsZenWorkspaces {
        }
      }
      gBrowser.tabContainer._invalidateCachedTabs();
@@ -259,7 +258,7 @@
      return true;
    }
  
-@@ -2012,7 +2088,10 @@
+@@ -2071,7 +2147,10 @@ class nsZenWorkspaces {
    }
  
    _cancelSwipeAnimation() {
@@ -271,7 +270,7 @@
    }
  
    async #performWorkspaceChange(
-@@ -2755,7 +2834,7 @@
+@@ -2847,7 +2926,7 @@ class nsZenWorkspaces {
      this.workspaceIcons.activeIndex = workspace.uuid;
      await this.#animateTabs(
        workspace,
@@ -280,7 +279,7 @@
        tabToSelect,
        {
          previousWorkspaceIndex,
-@@ -2782,12 +2861,17 @@
+@@ -2874,12 +2953,17 @@ class nsZenWorkspaces {
        }
      }
  
@@ -304,7 +303,7 @@
        this._invalidateBookmarkContainers();
      }
  
-@@ -2915,16 +2999,22 @@
+@@ -3007,16 +3091,22 @@ class nsZenWorkspaces {
        let label =
          ContextualIdentityService.getUserContextLabel(containerTabId) ||
          "Default";
@@ -329,7 +328,7 @@
        containerTabId,
      };
      return workspace;
-@@ -2955,6 +3045,18 @@
+@@ -3047,6 +3137,18 @@ class nsZenWorkspaces {
          !child.hasAttribute("zen-essential")
      );
      let workspaceData = this.#createWorkspaceData(name, icon, containerTabId);
@@ -348,7 +347,7 @@
      if (!dontChange) {
        this.#prepareNewWorkspace(workspaceData);
        this.#createWorkspaceTabsSection(workspaceData, extraTabs);
-@@ -3019,13 +3121,20 @@
+@@ -3111,13 +3213,20 @@ class nsZenWorkspaces {
  
    #allPinnedContainers() {
      const containers = [];
@@ -376,7 +375,7 @@
      }
      return containers.length ? containers : [this.pinnedTabsContainer];
    }
-@@ -3209,6 +3318,7 @@
+@@ -3301,6 +3410,7 @@ class nsZenWorkspaces {
        isEmpty
      );
      document.documentElement.setAttribute("zen-has-empty-tab", isEmpty);
@@ -384,7 +383,7 @@
    }
  
    async onLocationChange(event) {
-@@ -3310,11 +3420,19 @@
+@@ -3405,11 +3515,19 @@ class nsZenWorkspaces {
    async contextDeleteWorkspace() {
      const workspaceId =
        this.#contextMenuData?.workspaceId || this.activeWorkspace;
@@ -406,7 +405,7 @@
        },
      ]);
      if (Services.prompt.confirm(window, title, body)) {
-@@ -3389,11 +3507,28 @@
+@@ -3484,11 +3602,28 @@ class nsZenWorkspaces {
  
    // Tab browser utilities
  
@@ -436,7 +435,7 @@
      if (
        triggeringPrincipal &&
        triggeringPrincipal.isAddonOrExpandedAddonPrincipal &&
-@@ -3485,6 +3620,24 @@
+@@ -3580,6 +3715,24 @@ class nsZenWorkspaces {
    }
  
    // Session restore functions
@@ -461,7 +460,7 @@
    get allStoredTabs() {
      if (this._allStoredTabs) {
        return this._allStoredTabs;
-@@ -3772,6 +3925,7 @@
+@@ -3867,6 +4020,7 @@ class nsZenWorkspaces {
          pinnedContainer.insertBefore(tab, pinnedContainer.lastChild);
        }
      }
