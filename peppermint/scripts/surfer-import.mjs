@@ -11,10 +11,11 @@
  * longer applies cleanly, this wrapper rewrites it in src/ against the real
  * engine files, one hunk at a time:
  *
- * - A hunk whose changed lines equal those of a hunk in the previous version
- *   of the patch (the last one that applied to this engine, see
- *   previousRef()) is applied in that previous, known-good shape. Upstream
- *   only moved or re-indented it for the newer Firefox.
+ * - A hunk that makes the same change as a hunk of the previous version of
+ *   the patch (the last one that applied to this engine, see previousRef()):
+ *   same changed lines, or same text before and after it, ignoring
+ *   indentation. It is applied in that previous, known-good shape; upstream
+ *   only moved, re-indented or re-diffed it for the newer Firefox.
  * - A hunk upstream added or changed is applied exactly (any line offset, no
  *   fuzz), then ignoring whitespace. Without a previous version, fuzz 2 is
  *   allowed, as nothing better is known.
@@ -219,13 +220,33 @@ function previousVersion(patchRel, targets) {
   return null;
 }
 
-function applyHunk(hunk, dir, work, extra) {
+/**
+ * Applies one hunk to the files under `dir`. "exact" and "whitespace" use
+ * `git apply`, as Surfer does: GNU patch takes a hunk with more context
+ * before the change than after it for the end of a file and refuses it
+ * anywhere else, and some of Zen's hand-written hunks are shaped like that.
+ * "fuzz" uses GNU patch with fuzz 2.
+ */
+function applyHunk(hunk, dir, work, mode) {
   const file = path.join(work, "hunk.patch");
   fs.writeFileSync(file, hunk.text);
-  return runPatch(
-    ["-p1", ...extra, "--forward", "--batch", "--no-backup-if-mismatch", "-r", "/dev/null", "-i", file],
-    dir
+  if (mode === "fuzz") {
+    return runPatch(
+      ["-p1", "-F2", "--forward", "--batch", "--no-backup-if-mismatch", "-r", "/dev/null", "-i", file],
+      dir
+    );
+  }
+  const result = spawnSync(
+    "git",
+    ["apply", ...(mode === "whitespace" ? ["--ignore-whitespace"] : []), file],
+    {
+      cwd: dir,
+      encoding: "utf8",
+      // `dir` is outside any repository; never let git find one above it.
+      env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(dir) },
+    }
   );
+  return { ok: result.status === 0, output: `${result.stdout ?? ""}${result.stderr ?? ""}` };
 }
 
 function ackFor(patchRel, hunk, action) {
@@ -275,35 +296,37 @@ function regenerate(patchRel) {
     const oldHunks = previous && previous.text !== text ? parseHunks(previous.text) : [];
     const unpaired = [...oldHunks];
     const describe = h => ({ hash: h.hash, target: h.target, change: h.summary });
+    const place = (hunk, modes) => modes.find(mode => applyHunk(hunk, after, work, mode).ok);
     for (const hunk of newHunks) {
-      const index = unpaired.findIndex(o => o.key === hunk.key);
+      let index = unpaired.findIndex(o => o.key === hunk.key);
+      if (index === -1) {
+        index = unpaired.findIndex(o => o.sides === hunk.sides);
+      }
       const old = index === -1 ? null : unpaired.splice(index, 1)[0];
       if (ackFor(patchRel, hunk, "skip")) {
         entry.skipped.push(describe(hunk));
         continue;
       }
-      if (old && applyHunk(old, after, work, ["-F2"]).ok) {
+      if (old && place(old, ["exact", "whitespace", "fuzz"])) {
         entry.kept++;
         continue;
       }
-      const fuzz = !previous || ackFor(patchRel, hunk, "fuzz") ? "-F2" : "-F0";
-      let result = applyHunk(hunk, after, work, [fuzz]);
-      if (result.ok) {
+      const fuzz = !previous || ackFor(patchRel, hunk, "fuzz");
+      const mode = place(hunk, fuzz ? ["exact", "whitespace", "fuzz"] : ["exact", "whitespace"]);
+      if (mode === "exact") {
         entry.exact++;
-      } else if ((result = applyHunk(hunk, after, work, [fuzz, "-l"])).ok) {
+      } else if (mode === "whitespace") {
         entry.whitespace++;
+      } else if (mode === "fuzz") {
+        entry.fuzzed.push(describe(hunk));
       } else {
         entry.unplaced.push(describe(hunk));
-        continue;
-      }
-      if (/with fuzz/.test(result.output)) {
-        entry.fuzzed.push(describe(hunk));
       }
     }
     for (const old of unpaired) {
       if (!ackFor(patchRel, old, "keep-old")) {
         entry.droppedUpstream.push(describe(old));
-      } else if (applyHunk(old, after, work, ["-F2"]).ok) {
+      } else if (place(old, ["exact", "whitespace", "fuzz"])) {
         entry.keptOld.push(describe(old));
       } else {
         entry.unplaced.push(describe(old));

@@ -1,0 +1,83 @@
+{
+  "_comment": "Hunks of Zen's Firefox 162 patches that cannot apply to Firefox 161, and what the import does instead. Read by peppermint/scripts/surfer-import.mjs; see README.md.",
+  "acks": [
+    {
+      "patch": "src/browser/base/content/browser-fullScreenAndPointerLock-js.patch",
+      "hunk": "9d74a4c4fc22",
+      "action": "skip",
+      "reason": "Firefox 162 rewrote the fullscreen toolbar shift (anchor-positioned panels); 161 keeps the old removal, hunk 5a934f2b98c3"
+    },
+    {
+      "patch": "src/browser/base/content/browser-fullScreenAndPointerLock-js.patch",
+      "hunk": "5a934f2b98c3",
+      "action": "keep-old",
+      "reason": "Same change as 9d74a4c4fc22 for 161's code"
+    },
+    {
+      "patch": "src/browser/components/migration/MigrationUtils-sys-mjs.patch",
+      "hunk": "a23ce5012402",
+      "action": "skip",
+      "reason": "Firefox 161 has no Arc migrator; src/peppermint/fx161-compat/arc_browser_migrator.patch adds the entry, already pointing at ZenProfileMigrators"
+    },
+    {
+      "patch": "src/browser/components/tabbrowser/Tabbrowser-sys-mjs.patch",
+      "hunk": "646e1912ddb4",
+      "action": "skip",
+      "reason": "Firefox 162 animates closing vertical tabs and Zen forces its own animation; 161 never animates them, so the old hunk 3304f0753f10 is right"
+    },
+    {
+      "patch": "src/browser/components/tabbrowser/Tabbrowser-sys-mjs.patch",
+      "hunk": "3304f0753f10",
+      "action": "keep-old",
+      "reason": "animateItemClose for 161's close condition"
+    },
+    {
+      "patch": "src/browser/components/tabbrowser/content/tabs-mjs.patch",
+      "hunk": "658715f01f18",
+      "action": "skip",
+      "reason": "Firefox 162 imports TabDragAndDrop from drag-and-drop.mjs; on 161 it is window.TabDragAndDrop, hunk 0f95e7a68394"
+    },
+    {
+      "patch": "src/browser/components/tabbrowser/content/tabs-mjs.patch",
+      "hunk": "0f95e7a68394",
+      "action": "keep-old",
+      "reason": "ZenDragAndDrop for 161's window.TabDragAndDrop"
+    },
+    {
+      "patch": "src/browser/components/urlbar/content/UrlbarShared-mjs.patch",
+      "hunk": "d17b6b501ba3",
+      "action": "skip",
+      "reason": "RESTRICT_WORKSPACE is 11 on 162, but 11 is RESTRICT_ACTION on 161; keep 13, hunk fe6bbe32d2da"
+    },
+    {
+      "patch": "src/browser/components/urlbar/content/UrlbarShared-mjs.patch",
+      "hunk": "fe6bbe32d2da",
+      "action": "keep-old",
+      "reason": "RESTRICT_WORKSPACE: 13 on 161"
+    },
+    {
+      "patch": "src/layout/painting/nsCSSRendering-cpp.patch",
+      "hunk": "f858d0b06dc8",
+      "action": "skip",
+      "reason": "nsCSSRendering::PaintBorderShape is new in Firefox 162"
+    },
+    {
+      "patch": "src/toolkit/components/contextualidentity/ContextualIdentityService-sys-mjs.patch",
+      "hunk": "8df8d0a34336",
+      "action": "skip",
+      "reason": "Firefox 162 seeds containers through ContainersStore; 161 keeps the old zen.containers.create-default-identities check, hunk 5b127cb667fd"
+    },
+    {
+      "patch": "src/toolkit/components/contextualidentity/ContextualIdentityService-sys-mjs.patch",
+      "hunk": "3e1e0081d8d5",
+      "action": "skip",
+      "reason": "Same ContainersStore seed as 8df8d0a34336"
+    },
+    {
+      "patch": "src/toolkit/components/contextualidentity/ContextualIdentityService-sys-mjs.patch",
+      "hunk": "5b127cb667fd",
+      "action": "keep-old",
+      "reason": "zen.containers.create-default-identities for 161's identity list"
+    }
+  ]
+}

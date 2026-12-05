@@ -14,16 +14,10 @@
    </commandset>
  
    <keyset id="mainKeyset">
-@@ -413,6 +420,34 @@
+@@ -413,6 +420,28 @@
           data-l10n-id="hide-other-apps-shortcut"
           modifiers="accel,alt"
           internal="true"/>
-+#else
-+    <key id="key_preferencesCmdWin"
-+         data-l10n-id="preferences-shortcut"
-+         modifiers="accel"
-+         command="menu_preferences"
-+         internal="true"/>
  #endif
 +    <key id="key_peppermintShortcutSheet"
 +         key="/"

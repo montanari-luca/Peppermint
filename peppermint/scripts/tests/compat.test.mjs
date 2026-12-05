@@ -79,3 +79,28 @@ test("a re-indented hunk has the same key, a different change does not", () => {
   const changed = parseHunks(reindented.replace("return 2;", "return 3;"))[0];
   assert.notEqual(changed.hash, first.hash);
 });
+
+test("a hunk diff aligned differently has the same sides", () => {
+  const removeReadd = `--- a/b.js
++++ b/b.js
+@@ -1,3 +1,4 @@
+ a
+-b
++x
++b
+ c
+`;
+  const keepContext = `--- a/b.js
++++ b/b.js
+@@ -1,3 +1,4 @@
+ a
++x
+ b
+ c
+`;
+  const [first] = parseHunks(removeReadd);
+  const [second] = parseHunks(keepContext);
+  assert.notEqual(first.key, second.key);
+  assert.equal(first.sides, second.sides);
+});
+

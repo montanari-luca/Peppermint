@@ -130,9 +130,12 @@ export function patchTargets(patchText) {
 }
 
 /**
- * The hunks of a unified diff, each with its target, its text and a key made
- * of its changed lines without surrounding whitespace: two hunks with the same
- * key make the same change, wherever they sit and however they are indented.
+ * The hunks of a unified diff, each with its target and its text, plus two
+ * ways to recognise the same change in another version of the patch, both
+ * blind to indentation: `key`, its changed lines (the same change moved to
+ * other surroundings), and `sides`, the text before and after it (the same
+ * change that diff aligned differently, keeping a line as context instead of
+ * removing and re-adding it).
  */
 export function parseHunks(text) {
   const lines = text.split("\n");
@@ -169,12 +172,15 @@ export function parseHunks(text) {
       body.push(line);
       j++;
     }
-    const changed = body.slice(1).filter(l => /^[-+]/.test(l)).map(l => l[0] + l.slice(1).trim());
+    const content = body.slice(1).filter(l => !l.startsWith("\\"));
+    const changed = content.filter(l => /^[-+]/.test(l)).map(l => l[0] + l.slice(1).trim());
     const key = `${target}\n${changed.join("\n")}`;
+    const side = sign => content.filter(l => l[0] !== sign).map(l => l.slice(1).trim()).join("\n");
     hunks.push({
       target,
       text: `--- a/${target}\n+++ b/${target}\n${body.join("\n")}\n`,
       key,
+      sides: `${target}\n${side("+")}\n\0\n${side("-")}`,
       hash: crypto.createHash("sha1").update(key).digest("hex").slice(0, 12),
       summary: changed.slice(0, 3).join(" | ").slice(0, 160),
     });
