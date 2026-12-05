@@ -30,7 +30,6 @@ export const PEPPERMINT_KEY_CATEGORIES = {
   ],
   "zenCKSOption-group-zen-tabs": [
     ["peppermint-new-folder", "peppermint-shortcut-new-folder"],
-    ["peppermint-new-live-folder", "peppermint-shortcut-new-live-folder"],
     ["peppermint-edit-pinned-url", "peppermint-shortcut-edit-pinned-url"],
   ],
   "zenCKSOption-group-zen-split-view": [

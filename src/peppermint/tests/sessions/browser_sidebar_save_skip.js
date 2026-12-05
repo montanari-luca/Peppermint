@@ -6,9 +6,6 @@
 const { ZenSessionStore } = ChromeUtils.importESModule(
   "resource:///modules/zen/ZenSessionManager.sys.mjs"
 );
-const { ZenLiveFoldersManager } = ChromeUtils.importESModule(
-  "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs"
-);
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
@@ -26,14 +23,21 @@ function withSpaceTheme(state, changes) {
 }
 
 let sandbox;
-let writes;
+let log;
 let collected = 0;
 const collectedObserver = () => collected++;
 
+function writes() {
+  return log
+    .getCalls()
+    .filter(call => String(call.args[0]).startsWith("Saving Zen session data"))
+    .length;
+}
+
 add_setup(async function () {
   sandbox = sinon.createSandbox();
-  // Each sidebar write also saves the live folders, so this counts writes.
-  writes = sandbox.spy(ZenLiveFoldersManager, "saveState");
+  // Each sidebar write logs one "Saving Zen session data" line.
+  log = sandbox.spy(ZenSessionStore, "log");
   Services.obs.addObserver(collectedObserver, COLLECTED_TOPIC);
   registerCleanupFunction(() => {
     Services.obs.removeObserver(collectedObserver, COLLECTED_TOPIC);
@@ -48,13 +52,13 @@ add_setup(async function () {
 
 add_task(async function test_identical_sidebar_is_not_written_again() {
   ZenSessionStore.saveState(browserState(), true);
-  const writesBefore = writes.callCount;
+  const writesBefore = writes();
   const collectedBefore = collected;
 
   ZenSessionStore.saveState(browserState(), true);
 
   Assert.equal(
-    writes.callCount,
+    writes(),
     writesBefore,
     "An identical sidebar skips the write."
   );
@@ -67,7 +71,7 @@ add_task(async function test_identical_sidebar_is_not_written_again() {
 
 add_task(async function test_theme_only_change_is_written() {
   ZenSessionStore.saveState(browserState(), true);
-  const writesBefore = writes.callCount;
+  const writesBefore = writes();
 
   ZenSessionStore.saveState(
     withSpaceTheme(browserState(), { opacity: 0.4242 }),
@@ -75,7 +79,7 @@ add_task(async function test_theme_only_change_is_written() {
   );
 
   Assert.equal(
-    writes.callCount,
+    writes(),
     writesBefore + 1,
     "A change to a space's gradient alone is written."
   );
@@ -98,13 +102,13 @@ add_task(async function test_folder_only_change_is_written() {
     },
   ];
   ZenSessionStore.saveState(state, true);
-  const writesBefore = writes.callCount;
+  const writesBefore = writes();
 
   state.windows[0].folders.at(-1).collapsed = true;
   ZenSessionStore.saveState(state, true);
 
   Assert.equal(
-    writes.callCount,
+    writes(),
     writesBefore + 1,
     "Collapsing a folder alone is written."
   );

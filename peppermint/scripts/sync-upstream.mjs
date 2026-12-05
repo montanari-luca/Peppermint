@@ -15,7 +15,9 @@
  * 3. resolve what is still mechanical: deliberate deletions, adapted compat
  *    patches (upstream's copy wins, `npm run import` re-adapts it), lockfile
  * 4. commit the merge, optionally run `npm run import` to prove that every
- *    overlay patch still applies, push, and open a pull request
+ *    overlay patch still applies, push, and open a pull request that also
+ *    says whether upstream wired a removed feature back in
+ *    (peppermint/removed-features.json)
  *
  * Anything else that conflicts is a real decision: the merge is aborted and the
  * conflicting paths are printed.
@@ -34,6 +36,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { findViolations, loadManifest } from "./removed-features.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const args = process.argv.slice(2);
@@ -177,6 +180,33 @@ function summarizeCompat() {
 
 git("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", `Merge upstream/dev into ${base} (${stamp})`);
 console.log(`sync-upstream: committed on ${branch}, import check: ${importReport}`);
+const removedSummary = summarizeRemoved();
+console.log(removedSummary.trim());
+
+/**
+ * What the merge did to the features Peppermint removed for good: upstream
+ * changes to their sources (unbuilt, so informational) and any file that
+ * reaches one again (peppermint/scripts/tests/removed-features.test.mjs fails
+ * until an overlay takes it out).
+ */
+function summarizeRemoved() {
+  const manifest = loadManifest();
+  const paths = Object.values(manifest.features).flatMap(f => f.paths.map(p => `src/${p}`));
+  const touched = git("diff", "--name-only", "HEAD^1", "HEAD", "--", ...paths)
+    .split("\n")
+    .filter(Boolean);
+  let violations;
+  try {
+    violations = findViolations(manifest);
+  } catch (error) {
+    violations = [`could not check: ${error.message.split("\n")[0]}`];
+  }
+  const lines = [
+    `- removed features: ${touched.length} upstream changes to their unbuilt sources`,
+    ...violations.map(v => `  - **reaches a removed feature again**: \`${v}\``),
+  ];
+  return `${lines.join("\n")}\n`;
+}
 
 let prUrl = null;
 if (flag("--push")) {
@@ -192,7 +222,8 @@ if (flag("--push")) {
       `- import check: **${importReport}**\n` +
       "- surfer.json, package-lock.json and branding were resolved by the merge drivers\n" +
       "- review any file under `src/` listed in `peppermint/compat-patches.txt`: those are Zen patches re-adapted to the pinned Firefox\n" +
-      compatSummary;
+      compatSummary +
+      removedSummary;
     // A second run on the same day finds the pull request already open.
     const pr = spawnSync(
       "gh",

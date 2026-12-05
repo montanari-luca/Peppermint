@@ -1,0 +1,36 @@
+--- a/zen/tests/site_control/browser_site_control_header_buttons.js
++++ b/zen/tests/site_control/browser_site_control_header_buttons.js
+@@ -11,10 +11,6 @@
+   return document.getElementById("zen-site-data-header-bookmark");
+ }
+ 
+-function boostButton() {
+-  return document.getElementById("zen-site-data-header-boost");
+-}
+-
+ add_task(async function test_share_button_reflects_scheme() {
+   const tab = BrowserTestUtils.addTab(gBrowser, HTTPS_PAGE, {
+     skipAnimation: true,
+@@ -84,22 +80,3 @@
+     BrowserTestUtils.removeTab(tab);
+   }
+ });
+-
+-add_task(async function test_boost_button_reflects_boostable_site() {
+-  const tab = BrowserTestUtils.addTab(gBrowser, HTTPS_PAGE, {
+-    skipAnimation: true,
+-  });
+-  await BrowserTestUtils.browserLoaded(tab.linkedBrowser);
+-  await BrowserTestUtils.switchTab(gBrowser, tab);
+-
+-  try {
+-    await openSiteDataPanel();
+-    ok(
+-      !boostButton().hasAttribute("disabled"),
+-      "create boost header button is enabled on boostable https pages"
+-    );
+-  } finally {
+-    await closeSiteDataPanel();
+-    BrowserTestUtils.removeTab(tab);
+-  }
+-});

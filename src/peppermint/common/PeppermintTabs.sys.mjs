@@ -81,7 +81,6 @@ export function isArchivable(tab, selected) {
     tab.hasAttribute("zen-essential") ||
     tab.hasAttribute("zen-glance-tab") ||
     tab.hasAttribute("glance-id") ||
-    tab.hasAttribute("zen-live-folder-item-id") ||
     tab.hasAttribute("pictureinpicture") ||
     tab.soundPlaying ||
     tab.hasAttribute("soundplaying")

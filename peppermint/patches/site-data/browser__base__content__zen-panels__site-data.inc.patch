@@ -1,16 +1,32 @@
 --- a/browser/base/content/zen-panels/site-data.inc
 +++ b/browser/base/content/zen-panels/site-data.inc
-@@ -87,6 +87,30 @@
-           <!-- settings will be inserted here -->
-         </vbox>
+@@ -24,10 +24,6 @@
+                         data-l10n-id="zen-site-data-header-screenshot"
+                         command="Browser:Screenshot"
+                         flex="1" />
+-        <toolbarbutton id="zen-site-data-header-boost"
+-                        class="zen-squircle-before"
+-                        data-l10n-id="zen-site-data-header-boost"
+-                        flex="1" />
+         <toolbarbutton id="zen-site-data-header-bookmark"
+                         class="zen-squircle-before"
+                         data-l10n-id="zen-site-data-header-bookmark"
+@@ -77,13 +73,29 @@
+                         data-l10n-id="unified-extensions-manage-extensions"
+                         hidden="true" />
        </vbox>
+-      <vbox class="zen-site-data-section">
 +      <vbox id="zen-site-data-cookie-consent-section" class="zen-site-data-section">
-+        <hbox class="zen-site-data-section-header">
+         <hbox class="zen-site-data-section-header">
+-          <label data-l10n-id="zen-site-data-boosts" flex="1" />
 +          <label flex="1">
 +            <html:span data-l10n-id="zen-site-data-cookie-consent"></html:span>
 +            <html:span id="zen-site-data-cookie-consent-count"></html:span>
 +          </label>
-+        </hbox>
+         </hbox>
+-        <vbox id="zen-site-data-boost-list">
+-          <!-- settings will be inserted here -->
+-        </vbox>
 +        <hbox id="zen-site-data-cookie-consent-pause"
 +              class="permission-popup-permission-item"
 +              align="center"
@@ -27,7 +43,6 @@
 +                   class="zen-permission-popup-permission-state-label" />
 +          </vbox>
 +        </hbox>
-+      </vbox>
+       </vbox>
        <vbox class="zen-site-data-section">
          <hbox class="zen-site-data-section-header">
-           <label data-l10n-id="zen-site-data-settings" flex="1" />

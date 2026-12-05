@@ -1,0 +1,10 @@
+--- a/zen/library/moz.build
++++ b/zen/library/moz.build
+@@ -3,7 +3,6 @@
+ # file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
+ MOZ_SRC_FILES += [
+-  "sections/ZenLibraryBoostsSection.mjs",
+   "sections/ZenLibraryDownloadsSection.mjs",
+   "sections/ZenLibraryHistorySection.mjs",
+   "sections/ZenLibraryMediaSection.mjs",

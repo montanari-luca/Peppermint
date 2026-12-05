@@ -1,0 +1,28 @@
+--- a/zen/tests/window_sync/browser_sync_folder_space.js
++++ b/zen/tests/window_sync/browser_sync_folder_space.js
+@@ -62,25 +62,3 @@
+     await gZenWorkspaces.removeWorkspace(spaceB.uuid);
+   }
+ });
+-
+-add_task(async function test_MirroredFolderKeepsTheLiveFlag() {
+-  await gZenWorkspaces.promiseInitialized;
+-
+-  await withNewSyncedWindow(async win => {
+-    const folder = await gZenFolders.createFolder([], {
+-      renameFolder: false,
+-      label: "live",
+-      isLiveFolder: true,
+-    });
+-    Assert.ok(folder.isLiveFolder, "The folder is a live folder");
+-
+-    await TestUtils.waitForCondition(
+-      () => gZenWindowSync.getItemFromWindow(win, folder.id),
+-      "the live folder is mirrored into the other window"
+-    );
+-    const mirror = gZenWindowSync.getItemFromWindow(win, folder.id);
+-    Assert.ok(mirror.isLiveFolder, "The copy is a live folder too");
+-
+-    await folder.delete();
+-  });
+-});

@@ -22,7 +22,7 @@ const { DownloadPaths } = ChromeUtils.importESModule(
 const { FileUtils } = ChromeUtils.importESModule(
   "resource://gre/modules/FileUtils.sys.mjs"
 );
-const { collectStartup, disableMod } = ChromeUtils.importESModule(
+const { collectStartup } = ChromeUtils.importESModule(
   "moz-src:///peppermint/startup-doctor/PeppermintStartupDoctor.sys.mjs"
 );
 
@@ -267,7 +267,6 @@ const startupTiles = Object.fromEntries(
   ])
 );
 const SECOND_MS = 1000;
-const KB = 1024;
 
 function formatDuration(ms) {
   if (ms == null) {
@@ -280,16 +279,6 @@ function formatDuration(ms) {
     unitDisplay: "short",
     maximumFractionDigits: seconds ? 1 : 0,
   }).format(seconds ? ms / SECOND_MS : ms);
-}
-
-function formatSize(bytes) {
-  const megabytes = bytes >= KB * KB;
-  return new Intl.NumberFormat(undefined, {
-    style: "unit",
-    unit: megabytes ? "megabyte" : "kilobyte",
-    unitDisplay: "short",
-    maximumFractionDigits: 1,
-  }).format(bytes / (megabytes ? KB * KB : KB));
 }
 
 function topWindow() {
@@ -368,16 +357,6 @@ const TIPS = {
           topWindow().BrowserAddonUI.openAddonsMgr("addons://list/extension"),
       },
     }),
-  mods: tip =>
-    row({
-      textId: "peppermint-report-startup-tip-mods",
-      textArgs: { size: formatSize(tip.bytes) },
-      action: {
-        name: "manage-mods",
-        l10nId: "peppermint-report-startup-manage-mods",
-        run: () => topWindow().openPreferences("paneZenMarketplace"),
-      },
-    }),
   "restore-on-demand": () =>
     row({
       textId: "peppermint-report-startup-tip-restore",
@@ -435,25 +414,6 @@ function renderStartup(startup) {
         labelId: `peppermint-feature-${feature.id}`,
         value: formatDuration(ms),
         action: slowFeatures.has(feature.id) ? turnOff(feature.pref) : null,
-      })
-    )
-  );
-
-  const mods = startup.mods.filter(mod => mod.bytes > 0).slice(0, 3);
-  document.getElementById("report-startup-mods-group").hidden = !mods.length;
-  document.getElementById("report-startup-mods").replaceChildren(
-    ...mods.map(mod =>
-      row({
-        label: mod.name,
-        value: formatSize(mod.bytes),
-        action: {
-          name: "disable-mod",
-          l10nId: "peppermint-report-startup-turn-off",
-          run: async () => {
-            await disableMod(mod.id);
-            await loadStartup();
-          },
-        },
       })
     )
   );

@@ -26,6 +26,7 @@ Peppermint is a layer on top of Zen (zen-browser/desktop), which is merged in ev
 - Branding assets: `configs/branding/` (kept on merges). Brand identity fields: `peppermint/identity.json`.
 - The only Zen files that may be edited in place are listed in `peppermint/owned-paths.json`. The pre-commit hook (`peppermint/scripts/check-owned.mjs`) and the PR test enforce this, and also reject added exec bits.
 - Do not rename internal `gZen*`, `zen.*` or `nsZen*` names; only user-visible brand text changes.
+- Boosts, Little Zen, Live Folders and Zen Mods are removed for good: never bring any of them back when importing upstream. Zen's sources for them stay as Zen ships them but unbuilt; overlays keep them out of the build and the UI. When an upstream merge wires one back in (new entry point, menu item, pref, string), extend the overlays and `peppermint/removed-features.json`; `node peppermint/scripts/removed-features.mjs` and the `removed_features` suite fail until you do.
 - No AI features. A new Firefox AI pref that defaults to on is turned off in `prefs/peppermint/no-ai.yaml` (the `privacy_defaults` test fails until it is).
 
 ## Branches and upstream merges

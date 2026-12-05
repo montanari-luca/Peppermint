@@ -37,12 +37,6 @@ const FEATURES = [
     when: "layout",
   },
   {
-    id: "mods",
-    global: "gZenMods",
-    module: "chrome://browser/content/zen-components/ZenMods.mjs",
-    when: "layout",
-  },
-  {
     id: "pinned",
     global: "gZenPinnedTabManager",
     module: "chrome://browser/content/zen-components/ZenPinnedTabManager.mjs",

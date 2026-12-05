@@ -1,0 +1,19 @@
+--- a/zen/tests/moz.build
++++ b/zen/tests/moz.build
+@@ -4,7 +4,6 @@
+ 
+ BROWSER_CHROME_MANIFESTS += [
+     "about/browser.toml",
+-    "boosts/browser.toml",
+     "compact_mode/browser.toml",
+     "container_essentials/browser.toml",
+     "device_sync/browser.toml",
+@@ -12,8 +11,6 @@
+     "glance/browser.toml",
+     "kbs/browser.toml",
+     "library/browser.toml",
+-    "little_window/browser.toml",
+-    "live-folders/browser.toml",
+     "media/browser.toml",
+     "migration/browser.toml",
+     "performance/browser.toml",

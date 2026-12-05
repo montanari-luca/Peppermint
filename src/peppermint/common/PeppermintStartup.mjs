@@ -326,14 +326,6 @@ const FEATURES = [
       ).PeppermintChromiumSpaces.install(),
   },
   {
-    name: "Live folders idle",
-    phase: IDLE,
-    run: () =>
-      load(
-        "moz-src:///peppermint/common/PeppermintLiveFoldersIdle.sys.mjs"
-      ).pauseLiveFoldersWhenInactive(),
-  },
-  {
     name: "PeppermintTabArchive",
     phase: IDLE,
     run: () =>

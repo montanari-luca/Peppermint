@@ -4,7 +4,6 @@
 "use strict";
 
 const {
-  HEAVY_MODS_BYTES,
   LAUNCHES,
   PeppermintStartupDoctor,
   SLOW_FEATURE_MS,
@@ -17,45 +16,11 @@ const {
 
 const RESTORE_PREF = "browser.sessionstore.restore_on_demand";
 const VAULT_PREF = "peppermint.vault.enabled";
-const MODS_FILE = PathUtils.join(PathUtils.profileDir, "zen-themes.json");
-const MOD_ID = "peppermint-startup-test-mod";
-const MOD_DIR = PathUtils.join(
-  PathUtils.profileDir,
-  "chrome",
-  "zen-themes",
-  MOD_ID
-);
-
-let gModsBackup = null;
 
 function useNewStore() {
   setStorePathForTests(
     PathUtils.join(PathUtils.tempDir, `peppermint-startup-${Date.now()}.json`)
   );
-}
-
-async function addHeavyMod() {
-  gModsBackup = (await IOUtils.exists(MODS_FILE))
-    ? await IOUtils.readUTF8(MODS_FILE)
-    : null;
-  await IOUtils.writeJSON(MODS_FILE, {
-    [MOD_ID]: { id: MOD_ID, name: "Heavy Test Mod", enabled: true },
-  });
-  await IOUtils.makeDirectory(MOD_DIR, { ignoreExisting: true });
-  await IOUtils.writeUTF8(
-    PathUtils.join(MOD_DIR, "chrome.css"),
-    "a{}".repeat(HEAVY_MODS_BYTES / 3 + 10)
-  );
-}
-
-async function removeHeavyMod() {
-  await IOUtils.remove(MOD_DIR, { recursive: true, ignoreAbsent: true });
-  if (gModsBackup == null) {
-    await IOUtils.remove(MODS_FILE, { ignoreAbsent: true });
-  } else {
-    await IOUtils.writeUTF8(MODS_FILE, gModsBackup);
-  }
-  gModsBackup = null;
 }
 
 add_setup(async function () {
@@ -68,7 +33,6 @@ add_setup(async function () {
   });
   registerCleanupFunction(async () => {
     setStorePathForTests(null);
-    await removeHeavyMod();
   });
 });
 
@@ -210,15 +174,6 @@ add_task(async function test_collects_causes_and_fixes() {
   );
   await SpecialPowers.popPrefEnv();
 
-  await addHeavyMod();
-  startup = await collectStartup();
-  Assert.equal(startup.mods[0]?.id, MOD_ID, "Lists the mod");
-  Assert.greaterOrEqual(startup.modBytes, HEAVY_MODS_BYTES);
-  Assert.ok(
-    startup.tips.some(tip => tip.id == "mods"),
-    "Heavy mods are a cause"
-  );
-  await removeHeavyMod();
 });
 
 async function openReport() {

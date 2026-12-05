@@ -1,0 +1,14 @@
+--- a/zen/moz.build
++++ b/zen/moz.build
+@@ -15,11 +15,8 @@
+     "glance",
+     "kbs",
+     "library",
+-    "little-window",
+-    "live-folders",
+     "media",
+     "migration",
+-    "mods",
+     "tests",
+     "urlbar",
+     "toolkit",

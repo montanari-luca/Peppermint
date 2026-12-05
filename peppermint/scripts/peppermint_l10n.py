@@ -15,7 +15,9 @@ into engine/ (scripts/copy_language_pack.py calls ``finalize``), this module:
   files their English text, and merges the translations from
   peppermint/locales/<lang> on top, so anything untranslated shows in English;
 * rebrands user-visible text in every language using
-  peppermint/l10n-rebrand.json, leaving identifiers and comments alone.
+  peppermint/l10n-rebrand.json, leaving identifiers and comments alone;
+* drops the files of the Zen features Peppermint removed
+  (peppermint/removed-features.json) from every language.
 
 A message whose Zen translation still fits after Peppermint changed its
 English text can keep it with "# peppermint: keep-translations <id>" in the
@@ -37,6 +39,7 @@ LOCALES = os.path.join(ROOT, "peppermint", "locales")
 OVERRIDES = os.path.join(LOCALES, "en-US", "browser")
 ZEN_ENGLISH = os.path.join(ROOT, "locales", "en-US", "browser")
 RULES_FILE = os.path.join(ROOT, "peppermint", "l10n-rebrand.json")
+REMOVED_FEATURES_FILE = os.path.join(ROOT, "peppermint", "removed-features.json")
 
 REMOVE_LINE = re.compile(r"^# peppermint: remove (\S+)\s*$", re.M)
 KEEP_LINE = re.compile(r"^# peppermint: keep-translations (\S+)\s*$", re.M)
@@ -238,9 +241,24 @@ def merge_translations(lang_dir, lang_id):
 # --- Entry point ---------------------------------------------------------
 
 
+def removed_ftl_files():
+  """Zen ftl files of removed features, relative to locales/<lang>/browser."""
+  with open(REMOVED_FEATURES_FILE, encoding="utf-8") as f:
+    features = json.load(f)["features"].values()
+  return [name for feature in features for name in feature.get("ftlFiles", [])]
+
+
 def finalize(lang_dir, lang_id):
   """Called after a language pack was copied to ``lang_dir``."""
   rules = load_rules()
+
+  # en-US is copied from locales/en-US/browser/, other languages from
+  # locales/<lang>/, one level up.
+  browser_dir = lang_dir if lang_id == "en-US" else os.path.join(lang_dir, "browser")
+  for name in removed_ftl_files():
+    path = os.path.join(browser_dir, name)
+    if os.path.exists(path):
+      os.remove(path)
 
   if lang_id != "en-US" and os.path.isdir(OVERRIDES):
     merge_translations(lang_dir, lang_id)

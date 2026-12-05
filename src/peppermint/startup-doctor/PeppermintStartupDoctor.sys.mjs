@@ -9,7 +9,7 @@
  * start in that window. The last LAUNCHES launches live in
  * `<profile>/peppermint-startup.json`: numbers and feature names only.
  *
- * Extensions and Zen mods are read when the report opens, not stored.
+ * Extensions are read when the report opens, not stored.
  */
 
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
@@ -32,8 +32,6 @@ export const LAUNCHES = 10;
 const SLOWEST = 5;
 // A feature that takes this long to start, typically, is worth a mention.
 export const SLOW_FEATURE_MS = 20;
-// Mods add their CSS to every window; past this much they slow it down.
-export const HEAVY_MODS_BYTES = 200 * 1024;
 // Past this many, extensions are a likely reason for a slow start.
 export const MANY_EXTENSIONS = 10;
 const RESTORED_TOPIC = "sessionstore-windows-restored";
@@ -232,41 +230,6 @@ async function extensions() {
   }
 }
 
-/**
- * @returns {Promise<{id: string, name: string, bytes: number}[]>} The enabled
- *   Zen mods, heaviest first, with the size of their CSS
- */
-async function mods() {
-  if (Services.prefs.getBoolPref("zen.themes.disable-all", false)) {
-    return [];
-  }
-  const root = PathUtils.join(PathUtils.profileDir, "chrome", "zen-themes");
-  let data = {};
-  try {
-    data = await IOUtils.readJSON(
-      PathUtils.join(PathUtils.profileDir, "zen-themes.json")
-    );
-  } catch {
-    return [];
-  }
-  const enabled = Object.values(data ?? {}).filter(
-    mod => mod?.id && mod.enabled !== false
-  );
-  const sized = await Promise.all(
-    enabled.map(async mod => {
-      let bytes = 0;
-      try {
-        bytes = (await IOUtils.stat(PathUtils.join(root, mod.id, "chrome.css")))
-          .size;
-      } catch {
-        // A mod without a stylesheet costs nothing at startup.
-      }
-      return { id: mod.id, name: mod.name || mod.id, bytes };
-    })
-  );
-  return sized.sort((a, b) => b.bytes - a.bytes);
-}
-
 function featureFor(name) {
   return lazy.FEATURES.find(feature => feature.startup == name) ?? null;
 }
@@ -275,17 +238,13 @@ function featureFor(name) {
  * Everything the Startup section of about:report shows.
  *
  * @returns {Promise<object>} `{ enabled, launches, lastMs, typicalMs,
- *   restoredMs, slowest, extensions, mods, modBytes, tips }`. Times are in
+ *   restoredMs, slowest, extensions, tips }`. Times are in
  *   milliseconds. `slowest` lists the Peppermint features that typically
  *   take longest to start (`{ name, ms, feature }`), and `tips` the likely
  *   causes of a slow start, each with what fixes it.
  */
 export async function collectStartup() {
-  const [launches, extensionList, modList] = await Promise.all([
-    load(),
-    extensions(),
-    mods(),
-  ]);
+  const [launches, extensionList] = await Promise.all([load(), extensions()]);
   // Only features the user knows by name are listed; the rest still count in
   // the total.
   const names = new Set(
@@ -300,14 +259,10 @@ export async function collectStartup() {
     .filter(item => item.feature)
     .sort((a, b) => b.ms - a.ms)
     .slice(0, SLOWEST);
-  const modBytes = modList.reduce((sum, mod) => sum + mod.bytes, 0);
 
   const tips = [];
   if (extensionList.length >= MANY_EXTENSIONS) {
     tips.push({ id: "extensions", count: extensionList.length });
-  }
-  if (modBytes >= HEAVY_MODS_BYTES) {
-    tips.push({ id: "mods", bytes: modBytes });
   }
   if (!Services.prefs.getBoolPref("browser.sessionstore.restore_on_demand")) {
     tips.push({ id: "restore-on-demand" });
@@ -333,21 +288,8 @@ export async function collectStartup() {
     paintMs: median(launches.map(launch => launch.paintMs)),
     slowest,
     extensions: extensionList,
-    mods: modList,
-    modBytes,
     tips,
   };
-}
-
-/**
- * Turn off a Zen mod, as its switch in Settings does.
- *
- * @param {string} id
- */
-export async function disableMod(id) {
-  const window = Services.wm.getMostRecentWindow("navigator:browser");
-  await window.gZenMods.disableMod(id);
-  window.gZenMods.triggerModsUpdate();
 }
 
 /**

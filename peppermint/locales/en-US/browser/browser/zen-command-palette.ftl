@@ -164,3 +164,7 @@ peppermint-idle-tabs-archived =
 peppermint-tab-snoozed = Tab snoozed until { $time }
 # $title (String) - the title of the page that came back.
 peppermint-snooze-woke = Snoozed tab is back: { $title }
+
+# Little Zen and Boosts are not part of Peppermint (peppermint/removed-features.json).
+# peppermint: remove zen-action-new-little-window
+# peppermint: remove zen-action-new-boost

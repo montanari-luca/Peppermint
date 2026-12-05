@@ -1,6 +1,6 @@
 --- a/zen/space-routing/ZenSpaceRoutingManager.sys.mjs
 +++ b/zen/space-routing/ZenSpaceRoutingManager.sys.mjs
-@@ -7,6 +7,8 @@
+@@ -7,10 +7,10 @@
  const lazy = {};
  
  ChromeUtils.defineESModuleGetters(lazy, {
@@ -8,8 +8,12 @@
 +    "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpaces.sys.mjs",
    BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
    PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
-   ZenLittleWindow:
-@@ -504,13 +506,24 @@
+-  ZenLittleWindow:
+-    "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
+ });
+ 
+ const MOST_RECENT_SPACE_ROUTE = "most-recent-space";
+@@ -504,10 +504,21 @@
     * @param {number|undefined} userContextId - The container the tab would inherit
     * @param {boolean} fromExternal - True when the link came from outside the browser
     * @param {Window} win - The window the tab is being added to
@@ -19,9 +23,9 @@
 -  shouldUseRouteContainer(userContextId, fromExternal, win) {
 +  shouldUseRouteContainer(userContextId, fromExternal, win, beforeResult) {
      if (typeof userContextId === "undefined" || fromExternal) {
-       return true;
-     }
- 
++      return true;
++    }
++
 +    // A tab routed into an isolated space always takes its container.
 +    if (
 +      beforeResult?.isRouteFound &&
@@ -29,9 +33,29 @@
 +        win?.gZenWorkspaces?.getWorkspaceFromId(beforeResult.targetRoute)
 +      )
 +    ) {
-+      return true;
-+    }
-+
-     const workspaces = win?.gZenWorkspaces;
-     if (!workspaces?.workspaceEnabled) {
-       return false;
+       return true;
+     }
+ 
+@@ -605,7 +616,9 @@
+     const allRoutes = this.getAllRoutes();
+     for (const route of allRoutes) {
+       if (this.isRouteMatching(uriString, route)) {
+-        return route.openIn;
++        return route.openIn === LITTLE_WINDOW_ROUTE
++          ? MOST_RECENT_SPACE_ROUTE
++          : route.openIn;
+       }
+     }
+ 
+@@ -782,7 +795,10 @@
+    * @returns {string} Returns the default route type for external links
+    */
+   getDefaultExternalRoute() {
+-    return this.#file?.data?.defaultRouteExternal ?? LITTLE_WINDOW_ROUTE;
++    const route = this.#file?.data?.defaultRouteExternal;
++    return !route || route === LITTLE_WINDOW_ROUTE
++      ? MOST_RECENT_SPACE_ROUTE
++      : route;
+   }
+ 
+   /**

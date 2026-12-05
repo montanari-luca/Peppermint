@@ -25,15 +25,6 @@
   value: true
 
 
-# --- zen/mods.yaml
-
-# === Mark: Site Injection ===
-- name: zen.injections.match-urls
-  value: "https://example.com/*"
-  locked: true
-  condition: "defined(MOZILLA_OFFICIAL)"
-
-
 # --- zen/session-store.yaml
 
 - name: zen.session-store.log

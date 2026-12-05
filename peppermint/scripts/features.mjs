@@ -17,7 +17,7 @@ const RULES = [
   [/tabbrowser|Tabbrowser|vertical-tabs|ZenPinned|ZenEssentials|\/tabs\//, "tabs"],
   [/welcome|Welcome|about|branding|nsis|hardenedruntime|custom-properties|ZenUpdates|ZenSidebarNotification|zen-icons|privatebrowsing|stylelintrc|license/, "branding"],
   [/spaces|ZenSpace|ZenGradient|workspaces|space-routing/, "spaces"],
-  [/mods|ZenMods|boosts/, "mods"],
+  [/\/mods\/|ZenMods|\/boosts\/|little-window|live-folders/, "removed-features"],
   [/compact|Compact/, "compact-mode"],
   [/zen\/tests\/|\.toml$/, "tests"],
   [/\.css$|styles|themes/, "theme"],

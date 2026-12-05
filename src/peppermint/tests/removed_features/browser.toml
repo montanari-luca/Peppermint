@@ -2,5 +2,7 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
-# Peppermint has no share service: the button exports the Boost to a file.
-zen-boost-share = Export
+[DEFAULT]
+support-files = ["removed-features.json"]
+
+["browser_removed_features.js"]

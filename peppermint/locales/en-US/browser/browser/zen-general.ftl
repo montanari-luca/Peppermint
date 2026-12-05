@@ -142,3 +142,19 @@ peppermint-tab-split-button =
             [1] Add Split View...
            *[other] Join { $tabCount } Tabs
         }
+
+# Little Zen and Zen Mods are not part of Peppermint (peppermint/removed-features.json).
+# peppermint: remove zen-themes-corrupted
+# peppermint: remove zen-appmenu-new-little-window
+# peppermint: remove zen-little-window-open-in-space
+# peppermint: remove zen-little-window-open-in-new-window
+# peppermint: remove zen-little-window-choose-space
+# peppermint: remove zen-little-window-title
+# peppermint: remove zen-little-window-intro-title
+# peppermint: remove zen-little-window-intro-description
+# peppermint: remove zen-little-window-shortcut-notice-title
+# peppermint: remove zen-little-window-shortcut-notice-title-key
+# peppermint: remove zen-little-window-shortcut-notice-description
+# peppermint: remove zen-little-window-shortcut-notice-turn-off
+# peppermint: remove zen-little-window-shortcut-notice-dismiss
+# peppermint: remove zen-little-window-download-source

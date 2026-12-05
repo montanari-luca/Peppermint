@@ -1,0 +1,13 @@
+--- a/browser/base/content/zen-commands.inc.xhtml
++++ b/browser/base/content/zen-commands.inc.xhtml
+@@ -71,10 +71,7 @@
+   <command id="cmd_zenCloseUnpinnedTabs" />
+ 
+   <command id="cmd_zenNewNavigatorUnsynced" />
+-  <command id="cmd_zenNewLittleWindow" />
+ 
+-  <command id="cmd_zenNewLiveFolder" />
+ 
+-
+   <command id="cmd_zenToggleLibrary" />
+ </commandset>

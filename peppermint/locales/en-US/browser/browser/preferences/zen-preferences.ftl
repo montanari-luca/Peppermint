@@ -114,8 +114,6 @@ zen-library-default-section-downloads =
 zen-library-default-section-history =
     .label = History
 
-zen-library-default-section-boosts =
-    .label = Boosts
 
 zen-library-default-section-spaces =
     .label = Spaces
@@ -673,7 +671,6 @@ peppermint-shortcut-unload-space = Unload Space
 peppermint-shortcut-unload-other-spaces = Unload All Other Spaces
 peppermint-shortcut-theme-picker = Edit Space Theme
 peppermint-shortcut-new-folder = New Folder
-peppermint-shortcut-new-live-folder = New Live Folder
 peppermint-shortcut-edit-pinned-url = Edit Pinned Tab Address
 peppermint-shortcut-tabs-on-right = Toggle Tabs on the Right
 

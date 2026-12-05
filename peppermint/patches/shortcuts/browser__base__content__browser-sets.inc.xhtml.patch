@@ -14,7 +14,7 @@
    </commandset>
  
    <keyset id="mainKeyset">
-@@ -413,6 +420,28 @@
+@@ -413,6 +420,27 @@
           data-l10n-id="hide-other-apps-shortcut"
           modifiers="accel,alt"
           internal="true"/>
@@ -38,7 +38,6 @@
 +    <key id="peppermint-unload-other-spaces" command="cmd_zenUnloadAllOtherWorkspace"/>
 +    <key id="peppermint-theme-picker" command="cmd_zenOpenZenThemePicker"/>
 +    <key id="peppermint-new-folder" command="cmd_zenOpenFolderCreation"/>
-+    <key id="peppermint-new-live-folder" command="cmd_zenNewLiveFolder"/>
 +    <key id="peppermint-edit-pinned-url" command="cmd_zenEditPinnedUrl"/>
 +    <key id="peppermint-tabs-on-right" command="cmd_zenToggleTabsOnRight"/>
    </keyset>

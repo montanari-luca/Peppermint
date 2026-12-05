@@ -23,7 +23,7 @@
    ZenContentHandler: {
      parent: {
        esModuleURI: "resource:///actors/ZenContentHandlerParent.sys.mjs",
-@@ -73,6 +57,19 @@
+@@ -83,19 +67,38 @@
      safeForUntrustedWebProcess: true,
      enablePreference: "zen.view.drag-window-from-content",
    },
@@ -43,27 +43,27 @@
  };
  
  if (!Services.appinfo.inSafeMode) {
-@@ -87,6 +84,23 @@
-     remoteTypes: ["web", "file"],
-     enablePreference: "zen.boosts.enabled",
-   };
+-  JSWINDOWACTORS.ZenBoosts = {
 +  JSWINDOWACTORS.ZenCookieConsent = {
-+    parent: {
+     parent: {
+-      esModuleURI: "resource:///actors/ZenBoostsParent.sys.mjs",
 +      esModuleURI: "resource:///actors/ZenCookieConsentParent.sys.mjs",
-+    },
-+    child: {
+     },
+     child: {
+-      esModuleURI: "resource:///actors/ZenBoostsChild.sys.mjs",
 +      esModuleURI: "resource:///actors/ZenCookieConsentChild.sys.mjs",
 +      events: {
 +        DOMContentLoaded: {},
 +        pageshow: {},
 +      },
-+    },
+     },
 +    matches: ["http://*/*", "https://*/*"],
-+    safeForUntrustedWebProcess: true,
+     safeForUntrustedWebProcess: true,
+-    remoteTypes: ["web", "file"],
+-    enablePreference: "zen.boosts.enabled",
 +    allFrames: true,
 +    remoteTypes: ["web"],
 +    enablePreference: "zen.cookie-consent.enabled",
-+  };
+   };
  }
  
- export let gZenActorsManager = {

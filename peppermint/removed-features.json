@@ -1,0 +1,171 @@
+{
+  "_comment": "Zen features Peppermint removed for good. Never bring one back when importing upstream: Zen's files stay as Zen ships them, and overlays in peppermint/patches keep these features out of the build and the UI. tools/ffprefs drops their prefs (static ones excepted), peppermint/scripts/peppermint_l10n.py drops their ftlFiles from every language, peppermint/scripts/tests/removed-features.test.mjs fails when an upstream change reaches them again, and src/peppermint/tests/removed_features checks the built browser. paths: Zen sources that are never packaged; references: strings no shipped file may contain outside those paths; allowedReferences: shipped files that still mention one, and why that is harmless.",
+  "features": {
+    "boosts": {
+      "title": "Boosts",
+      "paths": [
+        "zen/boosts/",
+        "zen/library/sections/ZenLibraryBoostsSection.mjs"
+      ],
+      "keptNative": "zen/boosts' C++ color engine stays compiled: Zen's rendering patches to Firefox call into it. With no Boost data it does nothing, and nothing in the UI can create one.",
+      "references": [
+        "resource:///modules/zen/boosts/",
+        "resource:///actors/ZenBoosts",
+        "ZenLibraryBoostsSection",
+        "zen/boosts/jar.inc.mn",
+        "ZenZapBar.mjs",
+        "browser/zen-boosts.ftl",
+        "zen-site-data-header-boost",
+        "zen-site-data-boost-list",
+        "zen-action-new-boost"
+      ],
+      "modules": [
+        "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
+        "moz-src:///zen/library/sections/ZenLibraryBoostsSection.mjs",
+        "chrome://browser/content/zen-components/ZenZapBar.mjs"
+      ],
+      "globals": [
+        "gZenBoostsManager"
+      ],
+      "actors": [
+        "ZenBoosts"
+      ],
+      "elements": [
+        "zen-site-data-header-boost",
+        "zen-site-data-boost-list"
+      ],
+      "prefPrefixes": [
+        "zen.boosts."
+      ],
+      "keptPrefs": [
+        "zen.boosts.disable-on-anonymous-content",
+        "zen.boosts.invert-channel-floor"
+      ],
+      "tests": [
+        "zen/tests/boosts"
+      ],
+      "ftlFiles": [
+        "browser/zen-boosts.ftl"
+      ]
+    },
+    "little-window": {
+      "title": "Little Zen",
+      "paths": [
+        "zen/little-window/"
+      ],
+      "references": [
+        "resource:///modules/zen/littlewindow/",
+        "zen/little-window/jar.inc.mn",
+        "cmd_zenNewLittleWindow",
+        "zen-new-little-window",
+        "ZenContentHandler:OpenLittleWindow",
+        "zen-action-new-little-window"
+      ],
+      "modules": [
+        "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
+        "resource:///modules/zen/littlewindow/ZenLittleWindowChrome.mjs"
+      ],
+      "globals": [
+        "gZenLittleWindow"
+      ],
+      "elements": [
+        "cmd_zenNewLittleWindow",
+        "zen-new-little-window",
+        "appMenu-new-zen-little-window-button",
+        "menu_new_zen_little_window"
+      ],
+      "prefPrefixes": [
+        "zen.little-window."
+      ],
+      "tests": [
+        "zen/tests/little_window"
+      ]
+    },
+    "live-folders": {
+      "title": "Live Folders",
+      "paths": [
+        "zen/live-folders/"
+      ],
+      "references": [
+        "ZenLiveFoldersManager",
+        "ZenLiveFoldersUI.sys.mjs",
+        "LiveFoldersComponents.manifest",
+        "browser/zen-live-folders.ftl",
+        "cmd_zenNewLiveFolder",
+        "context_zenLiveFolderOptions",
+        "zen-panel-ui-live-folder-create"
+      ],
+      "modules": [
+        "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
+        "resource:///modules/zen/ZenLiveFoldersUI.sys.mjs",
+        "resource:///modules/zen/ZenLiveFolder.sys.mjs"
+      ],
+      "globals": [
+        "gZenLiveFoldersUI"
+      ],
+      "elements": [
+        "cmd_zenNewLiveFolder",
+        "peppermint-new-live-folder",
+        "context_zenLiveFolderOptions",
+        "zen-panel-ui-live-folder-create"
+      ],
+      "prefPrefixes": [
+        "zen.live-folders."
+      ],
+      "tests": [
+        "zen/tests/live-folders"
+      ],
+      "ftlFiles": [
+        "browser/zen-live-folders.ftl"
+      ]
+    },
+    "mods": {
+      "title": "Zen Mods",
+      "paths": [
+        "zen/mods/",
+        "browser/components/preferences/zen-settings.js",
+        "browser/components/preferences/zenMarketplace.inc.xhtml"
+      ],
+      "references": [
+        "ZenMods.mjs",
+        "gZenMods",
+        "resource:///actors/ZenModsMarketplace",
+        "zen/mods/jar.inc.mn",
+        "zenMarketplace.inc.xhtml",
+        "preferences/zen-settings.js",
+        "ZenStyleSheetCache",
+        "ZenMarkStylesAsChanged"
+      ],
+      "modules": [
+        "chrome://browser/content/zen-components/ZenMods.mjs"
+      ],
+      "globals": [
+        "gZenMods"
+      ],
+      "actors": [
+        "ZenModsMarketplace"
+      ],
+      "elements": [
+        "category-zen-marketplace"
+      ],
+      "prefPrefixes": [
+        "zen.mods.",
+        "zen.injections."
+      ],
+      "tests": []
+    }
+  },
+  "allowedReferences": {
+    "zen/@types/": "TypeScript declarations for editors; never built.",
+    "zen/tests/": "Zen's tests; the suites of removed features are unlisted, the rest never load these modules.",
+    "zen/zen.globals.mjs": "ESLint globals list only.",
+    "zen/settings/": "Zen's own Settings window, which Peppermint keeps disabled.",
+    "zen/share/ZenShareManager.mjs": "Its Little Zen getter only runs inside a Little Zen window, which can no longer open.",
+    "zen/glance/ZenGlanceManager.mjs": "Its Little Zen import only runs inside a Little Zen window, which can no longer open.",
+    "zen/common/sys/ZenPGOTraining.sys.mjs": "Profile-guided build training drives the kept C++ Boosts engine directly.",
+    "browser/themes/shared/zen-icons/icons.css": "Icons for attributes nothing sets any more.",
+    "-stylelintrc-js.patch": "Lint configuration only.",
+    "peppermint/tests/removed_features/": "The test that checks these features stay out.",
+    "zen/common/styles/": "Styles for elements that no longer exist: their selectors match nothing."
+  }
+}

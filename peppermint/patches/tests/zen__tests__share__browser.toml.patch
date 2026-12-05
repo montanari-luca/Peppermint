@@ -1,0 +1,13 @@
+--- a/zen/tests/share/browser.toml
++++ b/zen/tests/share/browser.toml
+@@ -11,10 +11,6 @@
+   "head.js",
+ ]
+ 
+-["browser_share_boost_document.js"]
+-
+-["browser_share_boost_receive.js"]
+-
+ ["browser_share_client.js"]
+ 
+ ["browser_share_import.js"]

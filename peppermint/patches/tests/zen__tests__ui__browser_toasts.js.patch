@@ -1,6 +1,17 @@
 --- a/zen/tests/ui/browser_toasts.js
 +++ b/zen/tests/ui/browser_toasts.js
-@@ -60,6 +60,17 @@
+@@ -3,8 +3,8 @@
+ 
+ "use strict";
+ 
+-const TITLE_ID = "zen-live-folder-rss-invalid-url-title";
+-const DESCRIPTION_ID = "zen-live-folder-rss-invalid-url-description";
++const TITLE_ID = "zen-share-import-error-toast";
++const DESCRIPTION_ID = "zen-share-import-error-dead-description";
+ const ZOOM_TOAST_ID = "zen-zoom-changed-toast";
+ const TEST_PAGE_URL = "https://example.com/";
+ 
+@@ -81,6 +81,17 @@
    await waitForToastsGone();
  });
  

@@ -1,0 +1,86 @@
+{
+  "boosts": {
+    "modules": [
+      "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
+      "moz-src:///zen/library/sections/ZenLibraryBoostsSection.mjs",
+      "chrome://browser/content/zen-components/ZenZapBar.mjs"
+    ],
+    "globals": [
+      "gZenBoostsManager"
+    ],
+    "actors": [
+      "ZenBoosts"
+    ],
+    "elements": [
+      "zen-site-data-header-boost",
+      "zen-site-data-boost-list"
+    ],
+    "prefPrefixes": [
+      "zen.boosts."
+    ],
+    "keptPrefs": [
+      "zen.boosts.disable-on-anonymous-content",
+      "zen.boosts.invert-channel-floor"
+    ]
+  },
+  "little-window": {
+    "modules": [
+      "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs",
+      "resource:///modules/zen/littlewindow/ZenLittleWindowChrome.mjs"
+    ],
+    "globals": [
+      "gZenLittleWindow"
+    ],
+    "actors": [],
+    "elements": [
+      "cmd_zenNewLittleWindow",
+      "zen-new-little-window",
+      "appMenu-new-zen-little-window-button",
+      "menu_new_zen_little_window"
+    ],
+    "prefPrefixes": [
+      "zen.little-window."
+    ],
+    "keptPrefs": []
+  },
+  "live-folders": {
+    "modules": [
+      "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
+      "resource:///modules/zen/ZenLiveFoldersUI.sys.mjs",
+      "resource:///modules/zen/ZenLiveFolder.sys.mjs"
+    ],
+    "globals": [
+      "gZenLiveFoldersUI"
+    ],
+    "actors": [],
+    "elements": [
+      "cmd_zenNewLiveFolder",
+      "peppermint-new-live-folder",
+      "context_zenLiveFolderOptions",
+      "zen-panel-ui-live-folder-create"
+    ],
+    "prefPrefixes": [
+      "zen.live-folders."
+    ],
+    "keptPrefs": []
+  },
+  "mods": {
+    "modules": [
+      "chrome://browser/content/zen-components/ZenMods.mjs"
+    ],
+    "globals": [
+      "gZenMods"
+    ],
+    "actors": [
+      "ZenModsMarketplace"
+    ],
+    "elements": [
+      "category-zen-marketplace"
+    ],
+    "prefPrefixes": [
+      "zen.mods.",
+      "zen.injections."
+    ],
+    "keptPrefs": []
+  }
+}

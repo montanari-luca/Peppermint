@@ -1,6 +1,15 @@
 --- a/zen/sync/ZenSpacesSyncModel.sys.mjs
 +++ b/zen/sync/ZenSpacesSyncModel.sys.mjs
-@@ -130,11 +130,15 @@
+@@ -9,8 +9,6 @@
+ 
+ ChromeUtils.defineESModuleGetters(lazy, {
+   ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
+-  ZenLiveFoldersManager:
+-    "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
+   ContextualIdentityService:
+     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
+ });
+@@ -133,11 +131,15 @@
  const textEncoder = new TextEncoder();
  
  export function recordDigest(kind, data) {
@@ -17,7 +26,27 @@
    hasher.update(bytes, bytes.length);
    return hasher.finish(/* base64 = */ true);
  }
-@@ -715,11 +719,11 @@
+@@ -697,18 +699,7 @@
+   #projectFolders(map, ctx, pending) {
+     for (const folder of ctx.folders) {
+       const fid = folder.id;
+-      let live = null;
+-      if (folder.isLiveFolder) {
+-        try {
+-          live = lazy.ZenLiveFoldersManager.getSyncableFolderData(fid);
+-        } catch (e) {
+-          console.error("ZenSpacesSync: failed to project live folder", e);
+-        }
+-        if (!live) {
+-          pending.add(fid);
+-          continue;
+-        }
+-      }
++      const live = null;
+       map.set(fid, {
+         kind: RECORD_KINDS.FOLDER,
+         data: {
+@@ -775,11 +766,11 @@
    }
  
    #digestCache = null;
@@ -32,14 +61,13 @@
     */
    #digestAll() {
      const map = this.projections();
-@@ -727,9 +731,21 @@
+@@ -787,9 +778,21 @@
        return this.#digestCache.digests;
      }
      const digests = new Map();
--    for (const [id, projected] of map) {
--      digests.set(id, recordDigest(projected.kind, projected.data));
 +    const next = new Map();
-+    for (const [id, projected] of map) {
+     for (const [id, projected] of map) {
+-      digests.set(id, recordDigest(projected.kind, projected.data));
 +      const canonical = canonicalJSON({
 +        kind: projected.kind,
 +        data: projected.data,

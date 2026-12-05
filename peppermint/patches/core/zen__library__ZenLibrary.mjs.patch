@@ -1,6 +1,14 @@
 --- a/zen/library/ZenLibrary.mjs
 +++ b/zen/library/ZenLibrary.mjs
-@@ -30,11 +30,14 @@
+@@ -22,19 +22,20 @@
+       "moz-src:///zen/library/sections/ZenLibraryHistorySection.mjs",
+     ZenLibraryDownloadsSection:
+       "moz-src:///zen/library/sections/ZenLibraryDownloadsSection.mjs",
+-    ZenLibraryBoostsSection:
+-      "moz-src:///zen/library/sections/ZenLibraryBoostsSection.mjs",
+     ZenLibraryMediaSection:
+       "moz-src:///zen/library/sections/ZenLibraryMediaSection.mjs",
+     ZenLibrarySpacesSection:
        "moz-src:///zen/library/sections/ZenLibrarySpacesSection.mjs",
      ZenLibrarySpaceRoutingSection:
        "moz-src:///zen/library/sections/ZenLibrarySpaceRoutingSection.mjs",
@@ -16,7 +24,14 @@
  const HIDDEN_TABS_PREF = "zen.library.hidden-tabs";
  const CLEANUP_DELAY_MS = 30000;
  const IDLE_CLEANUP_TIMEOUT_MS = 2000;
-@@ -111,13 +114,27 @@
+@@ -104,18 +105,31 @@
+         : {}),
+       media: lazy.ZenLibraryMediaSection,
+       downloads: lazy.ZenLibraryDownloadsSection,
+-      boosts: lazy.ZenLibraryBoostsSection,
+       ...(!window.gZenWorkspaces.privateWindowOrDisabled
+         ? {
+             spaces: lazy.ZenLibrarySpacesSection,
            }
          : {}),
        history: lazy.ZenLibraryHistorySection,
@@ -27,8 +42,8 @@
 -    this.activeTab = lastTab in this.zenLibrarySections ? lastTab : "history";
 +    this.activeTab = this.#resolveDefaultSection();
      this.#mounted.add(this.activeTab);
-   }
- 
++  }
++
 +  #resolveDefaultSection() {
 +    const section = Services.prefs.getStringPref(
 +      DEFAULT_SECTION_PREF,
@@ -41,12 +56,10 @@
 +      return DEFAULT_SECTION_FALLBACK;
 +    }
 +    return "history";
-+  }
-+
+   }
+ 
    #tabsObserver = {
-     observe: () => this.requestUpdate(),
-   };
-@@ -219,7 +236,6 @@
+@@ -220,7 +234,6 @@
  
      this._activeTab = value;
      this.#mounted.add(value);
@@ -54,28 +67,28 @@
    }
  
    get activeTab() {
-@@ -533,6 +549,9 @@
-         this.animateProgress(1);
+@@ -535,6 +548,9 @@
        }
        return;
-+    }
+     }
 +    if (!opening) {
 +      lib.activeTab = lib.#resolveDefaultSection();
-     }
++    }
      this.animateProgress(opening ? 0 : 1);
    }
-@@ -674,6 +693,10 @@
+ 
+@@ -674,6 +690,10 @@
+     lib.#cancelIdleCleanup();
      lib.#canSwipe = true;
      lib.#beforeSwipeState = this.isLibraryOpen ? 1 : 0;
- 
++
 +    if (!this.isLibraryOpen) {
 +      lib.activeTab = lib.#resolveDefaultSection();
 +    }
-+
+ 
      await lib.#whenStylesLoaded();
      await window.promiseDocumentFlushed(() => {});
-     // The swipe may already have ended, its own animation taking over.
-@@ -1053,7 +1076,7 @@
+@@ -1054,7 +1074,7 @@
          image: "chrome://browser/skin/zen-icons/heart-circle-fill.svg",
          l10nId: "library-footer-donate-button",
          command: () => {

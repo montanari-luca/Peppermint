@@ -1,6 +1,15 @@
 --- a/zen/sessionstore/ZenSessionManager.sys.mjs
 +++ b/zen/sessionstore/ZenSessionManager.sys.mjs
-@@ -47,6 +47,7 @@
+@@ -8,8 +8,6 @@
+ const lazy = {};
+ 
+ ChromeUtils.defineESModuleGetters(lazy, {
+-  ZenLiveFoldersManager:
+-    "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
+   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
+   SessionFile: "moz-src:///browser/components/sessionstore/SessionFile.sys.mjs",
+   SessionStore:
+@@ -47,6 +45,7 @@
    true
  );
  const FILE_NAME = "zen-sessions.jsonlz4";
@@ -8,7 +17,7 @@
  
  const LAST_BUILD_ID_PREF = "zen.session-store.last-build-id";
  
-@@ -98,6 +99,8 @@
+@@ -98,6 +97,8 @@
     * A deferred task to create backups of the session file.
     */
    #deferredBackupTask = null;
@@ -17,7 +26,7 @@
  
    init() {
      this.log("Initializing session manager");
-@@ -608,12 +611,15 @@
+@@ -608,12 +609,15 @@
        // browsing mode. We also don't want to save if there are no windows.
        return;
      }
@@ -36,7 +45,7 @@
          }
        );
      }
-@@ -621,8 +627,17 @@
+@@ -621,16 +625,25 @@
      // Let interested consumers (e.g. Firefox Sync) know fresh sidebar data
      // is available, without this module knowing anything about them.
      Services.obs.notifyObservers(null, "zen-sidebar-data-collected");
@@ -55,10 +64,12 @@
      this.#file.data = sidebar;
      if (soon) {
        this.#file.saveSoon();
-@@ -631,6 +646,7 @@
+     } else {
+       this.#file._save();
      }
-     lazy.ZenLiveFoldersManager.saveState(soon);
-     this.#debounceRegeneration();
+-    lazy.ZenLiveFoldersManager.saveState(soon);
+-    this.#debounceRegeneration();
++    this.#debounceRegeneration();
 +    this.#lastSidebarSerialized = serialized;
      this.log(`Saving Zen session data with ${sidebar.tabs?.length || 0} tabs`);
    }

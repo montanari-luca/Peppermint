@@ -1,0 +1,15 @@
+--- a/browser/base/content/zen-panels/popups.inc
++++ b/browser/base/content/zen-panels/popups.inc
+@@ -47,12 +47,6 @@
+ </menupopup>
+ 
+ <menupopup id="zenFolderActions">
+-  <menu id="context_zenLiveFolderOptions"
+-    data-l10n-id="zen-live-folder-options"
+-    hidden="true">
+-    <menupopup />
+-  </menu>
+-  <menuseparator id="live-folder-separator" hidden="true"/>
+   <menuitem id="context_zenFolderRename" data-l10n-id="zen-folders-panel-rename-folder"/>
+   <menuitem id="context_zenFolderChangeIcon" data-l10n-id="tab-context-zen-edit-icon"/>
+   <menuseparator />

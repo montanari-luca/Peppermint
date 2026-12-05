@@ -26,6 +26,7 @@ BROWSER_CHROME_MANIFESTS += [
     "preferences/browser.toml",
     "privacy_defaults/browser.toml",
     "reader/browser.toml",
+    "removed_features/browser.toml",
     "report/browser.toml",
     "screenshot_editor/browser.toml",
     "sessions/browser.toml",

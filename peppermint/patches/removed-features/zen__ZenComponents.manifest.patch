@@ -1,0 +1,10 @@
+--- a/zen/ZenComponents.manifest
++++ b/zen/ZenComponents.manifest
+@@ -16,7 +16,6 @@
+ #include common/Components.manifest
+ #include browser-toolbar/BrowserToolbarComponents.manifest
+ #include sessionstore/SessionComponents.manifest
+-#include live-folders/LiveFoldersComponents.manifest
+ #include space-routing/SpaceRoutingComponents.manifest
+ #include media/MediaComponents.manifest
+ #include kbs/KbsComponents.manifest

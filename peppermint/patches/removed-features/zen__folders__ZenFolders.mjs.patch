@@ -1,0 +1,45 @@
+--- a/zen/folders/ZenFolders.mjs
++++ b/zen/folders/ZenFolders.mjs
+@@ -76,23 +76,7 @@
+     `);
+     document.getElementById("context_moveTabToGroup").before(contextMenuItems);
+     const contextMenuItemsToolbar = window.MozXULElement.parseXULToFragment(
+-      `<menuitem id="zen-context-menu-new-folder-toolbar" data-l10n-id="zen-toolbar-context-new-folder"/>
+-       <menu data-l10n-id="zen-panel-ui-live-folder-create" id="zen-panel-ui-live-folder-create">
+-         <menupopup>
+-           <menuitem
+-             data-l10n-id="zen-live-folder-github-pull-requests"
+-             command="cmd_zenNewLiveFolder"
+-             image="chrome://browser/skin/zen-icons/selectable/logo-github.svg" />
+-           <menuitem
+-             data-l10n-id="zen-live-folder-github-issues"
+-             command="cmd_zenNewLiveFolder"
+-             image="chrome://browser/skin/zen-icons/selectable/logo-github.svg" />
+-           <menuitem
+-             data-l10n-id="zen-live-folder-type-rss"
+-             command="cmd_zenNewLiveFolder"
+-             image="chrome://browser/skin/zen-icons/selectable/logo-rss.svg"/>
+-         </menupopup>
+-       </menu>`
++      `<menuitem id="zen-context-menu-new-folder-toolbar" data-l10n-id="zen-toolbar-context-new-folder"/>`
+     );
+     document
+       .getElementById("toolbar-context-openANewTab")
+@@ -121,8 +105,6 @@
+         return;
+       }
+       this.#lastFolderContextMenu = folder;
+-      // Created at delayed startup, so it may not exist for a very early menu.
+-      window.gZenLiveFoldersUI?.buildContextMenu(folder);
+ 
+       const newSubfolderItem = document.getElementById(
+         "context_zenFolderNewSubfolder"
+@@ -823,7 +805,7 @@
+     folder.label = options.label || "New Folder";
+     folder.saveOnWindowClose = !!options.saveOnWindowClose;
+     folder.color = "zen-workspace-color";
+-    folder.isLiveFolder = options.isLiveFolder;
++    folder.isLiveFolder = false;
+ 
+     folder.setAttribute(
+       "zen-workspace-id",

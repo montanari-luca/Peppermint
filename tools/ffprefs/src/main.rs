@@ -111,6 +111,33 @@ const STATIC_PREFS: &str = "../engine/modules/libpref/init/zen-static-prefs.inc"
 const FIREFOX_PREFS: &str = "../engine/browser/app/profile/firefox.js";
 const DYNAMIC_PREFS: &str = "../engine/browser/app/profile/zen.js";
 
+// Peppermint: peppermint/removed-features.json lists the Zen features removed
+// for good. Their prefs are dropped, except static ones: kept C++ reads those.
+#[derive(Deserialize)]
+struct RemovedFeatures {
+    features: HashMap<String, RemovedFeature>,
+}
+
+#[derive(Deserialize)]
+struct RemovedFeature {
+    #[serde(rename = "prefPrefixes", default)]
+    pref_prefixes: Vec<String>,
+}
+
+fn removed_pref_prefixes() -> Vec<String> {
+    let path = get_config_path().join("../peppermint/removed-features.json");
+    let Ok(content) = fs::read_to_string(&path) else {
+        return Vec::new();
+    };
+    let removed: RemovedFeatures =
+        serde_yaml::from_str(&content).expect("Failed to parse removed-features.json");
+    removed
+        .features
+        .into_values()
+        .flat_map(|feature| feature.pref_prefixes)
+        .collect()
+}
+
 #[derive(Serialize, Deserialize, PartialEq, Debug)]
 struct Preference {
     name: String,
@@ -177,6 +204,11 @@ fn load_preferences() -> Vec<Preference> {
         prefs.retain(|p| !(p.name == replacement.name && p.condition == replacement.condition));
     }
     prefs.append(&mut overrides);
+    let removed = removed_pref_prefixes();
+    prefs.retain(|p| {
+        matches!(p.r#type.as_deref(), Some("static") | Some("rust"))
+            || !removed.iter().any(|prefix| p.name.starts_with(prefix.as_str()))
+    });
     ordered_prefs(prefs)
 }
 
@@ -262,17 +294,13 @@ fn get_dynamic_pref(pref: &Preference) -> String {
 }
 
 fn get_value(pref: &Preference) -> String {
-    // Strings must be wrapped inside double quotes
+    // Booleans and integers are pref literals; everything else (including
+    // values such as "{}" or "[]") must be a quoted string.
     let value = &pref.value;
-    // Other values such as numbers or booleans can be used directly
-    // If the value is empty or there are any characters that could be misinterpreted,
-    // we should wrap it in double quotes.
-    let letters_inside_value =
-        value.chars().any(|c| c.is_alphabetic() || c == '.') && value != "true" && value != "false";
-    if value.is_empty() || value.contains([' ', '\n', '\t', '"']) || letters_inside_value {
-        format!("\"{}\"", value.replace('"', "\\\""))
-    } else {
+    if value == "true" || value == "false" || value.parse::<i64>().is_ok() {
         value.to_string()
+    } else {
+        format!("\"{}\"", value.replace('"', "\\\""))
     }
 }
 
