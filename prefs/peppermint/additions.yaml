@@ -63,6 +63,13 @@
   value: false
 
 
+# --- firefox/layout
+
+# "Check your spelling as you type" starts off.
+- name: layout.spellcheckDefault
+  value: 0
+
+
 # --- firefox/urlbar.yaml
 
 # Keep history ahead of search suggestions in the address bar.

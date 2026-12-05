@@ -118,6 +118,13 @@ add_task(async function test_cookie_banner_rule_follows_the_site() {
   const resume = byId("peppermint:site-cookie-banners-resume");
   const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, SITE);
   try {
+    ok(
+      !pause.isAvailable(window) && !resume.isAvailable(window),
+      "Nothing is offered while banner refusal is off"
+    );
+    await SpecialPowers.pushPrefEnv({
+      set: [["zen.cookie-consent.enabled", true]],
+    });
     ok(pause.isAvailable(window), "Pausing is offered");
     ok(!resume.isAvailable(window), "Resuming is not");
     pause.command(window);
@@ -128,6 +135,7 @@ add_task(async function test_cookie_banner_rule_follows_the_site() {
     ok(!gZenCookieConsent.isPaused(SITE), "The site is not paused");
   } finally {
     gZenCookieConsent.setPaused(SITE, false);
+    await SpecialPowers.popPrefEnv();
     BrowserTestUtils.removeTab(tab);
   }
 });

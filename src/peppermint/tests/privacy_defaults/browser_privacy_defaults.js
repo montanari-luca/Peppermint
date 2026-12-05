@@ -29,6 +29,19 @@ add_task(async function test_defaults() {
   );
 });
 
+add_task(async function test_opt_in_defaults() {
+  const defaults = Services.prefs.getDefaultBranch("");
+  Assert.ok(
+    !defaults.getBoolPref("zen.cookie-consent.enabled"),
+    "Cookie banners are not refused until the user turns it on"
+  );
+  Assert.equal(
+    defaults.getIntPref("layout.spellcheckDefault"),
+    0,
+    "Spelling is not checked as you type"
+  );
+});
+
 // Memory and disk defaults (prefs/peppermint/additions.yaml).
 add_task(async function test_resource_defaults() {
   const defaults = Services.prefs.getDefaultBranch("");

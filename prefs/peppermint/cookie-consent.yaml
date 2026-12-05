@@ -2,8 +2,9 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
+# Off until the user turns it on.
 - name: zen.cookie-consent.enabled
-  value: true
+  value: false
 
 # Banners refused or hidden so far, over all pages. Kept on this device only.
 - name: zen.cookie-consent.stats.handled-total

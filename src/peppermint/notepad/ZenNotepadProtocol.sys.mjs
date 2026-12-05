@@ -32,7 +32,7 @@ ${NOTEPAD_TOOLBAR_ACTIONS}
   </header>
   <div class="mint-note-scroll">
     <div class="mint-note-gutter" id="mint-note-gutter" aria-hidden="true"><div class="mint-gutter-line">1</div></div>
-    <div id="mint-note-editor" class="mint-note-editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" aria-label="Note"><div class="mint-line" data-type="paragraph"><br></div></div>
+    <div id="mint-note-editor" class="mint-note-editor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" aria-label="Note"><div class="mint-line" data-type="paragraph"><br></div></div>
   </div>
   <div id="mint-note-menu" class="mint-note-menu" role="listbox" hidden></div>
 </div>

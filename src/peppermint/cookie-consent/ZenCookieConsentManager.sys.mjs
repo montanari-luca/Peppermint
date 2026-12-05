@@ -94,7 +94,7 @@ class ZenCookieConsentManager {
   }
 
   isEnabled() {
-    return Services.prefs.getBoolPref(PREF_ENABLED, true);
+    return Services.prefs.getBoolPref(PREF_ENABLED, false);
   }
 
   isPaused(url) {

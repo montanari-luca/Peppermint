@@ -365,3 +365,21 @@ add_task(async function test_page_strings_come_from_fluent() {
   Assert.equal(labels.editor, "Note", "The editor is labelled");
   BrowserTestUtils.removeTab(tab);
 });
+
+add_task(async function test_editor_follows_the_spellcheck_setting() {
+  const spellchecks = async () => {
+    const tab = await openNote();
+    const value = await SpecialPowers.spawn(
+      tab.linkedBrowser,
+      [],
+      () => content.document.getElementById("mint-note-editor").spellcheck
+    );
+    BrowserTestUtils.removeTab(tab);
+    return value;
+  };
+  Assert.ok(!(await spellchecks()), "Notes are not spellchecked by default");
+
+  await SpecialPowers.pushPrefEnv({ set: [["layout.spellcheckDefault", 1]] });
+  Assert.ok(await spellchecks(), "Notes are spellchecked once it is turned on");
+  await SpecialPowers.popPrefEnv();
+});

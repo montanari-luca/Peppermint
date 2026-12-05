@@ -77,6 +77,9 @@ export async function attachNotepad(document_, bridge_) {
   if (!editor || !saveButton || !menu) {
     return;
   }
+  // A contenteditable is spellchecked whatever the setting, unless told.
+  editor.spellcheck =
+    Services.prefs.getIntPref("layout.spellcheckDefault", 1) != 0;
   const state = {
     id: null,
     armed: false,

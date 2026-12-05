@@ -922,7 +922,7 @@ Preferences.addAll([
   {
     id: "zen.tabs.select-recently-used-on-close",
     type: "bool",
-    default: true,
+    default: false,
   },
   {
     id: "peppermint.tabs.confirm-close-button",
