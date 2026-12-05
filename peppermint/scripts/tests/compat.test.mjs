@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
-import { compatFolders, engineMajor, parseHunks, root } from "../lib.mjs";
+import { compatFolders, createdFiles, engineMajor, parseHunks, root, splitCreated } from "../lib.mjs";
 
 test("no compat folder outlives the Firefox version it was written for", () => {
   const stale = compatFolders()
@@ -104,3 +104,37 @@ test("a hunk diff aligned differently has the same sides", () => {
   assert.equal(first.sides, second.sides);
 });
 
+
+const CREATING = `diff --git a/a.js b/a.js
+--- a/a.js
++++ b/a.js
+@@ -1 +1 @@
+-old
++new
+diff --git a/new.js b/new.js
+new file mode 100644
+index 0000000..1111111
+--- /dev/null
++++ b/new.js
+@@ -0,0 +1 @@
++made
+diff --git a/img/new.png b/img/new.png
+new file mode 100644
+index 0000000..2222222
+GIT binary patch
+literal 4
+LcmZ?wbhEa1
+
+literal 0
+HcmV?d00001
+
+`;
+
+test("new files, binary ones too, are carried over and never adapted", () => {
+  const { edits, created } = splitCreated(CREATING);
+  assert.match(edits, /\+\+\+ b\/a\.js/);
+  assert.doesNotMatch(edits, /new file mode|GIT binary patch/);
+  assert.match(created, /\+\+\+ b\/new\.js/);
+  assert.match(created, /GIT binary patch/);
+  assert.deepEqual(createdFiles(CREATING).sort(), ["img/new.png", "new.js"]);
+});

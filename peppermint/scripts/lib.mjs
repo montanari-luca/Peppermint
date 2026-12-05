@@ -189,6 +189,30 @@ export function parseHunks(text) {
   return hunks;
 }
 
+/**
+ * Splits a patch into the sections that edit existing files and the sections
+ * that create new files, text or binary. New files have nothing in the engine
+ * to adapt against, so they are carried over unchanged.
+ */
+export function splitCreated(text) {
+  const sections = text.split(/^(?=diff --git )/m);
+  const isCreated = section => /^new file mode /m.test(section) || /^--- \/dev\/null/m.test(section);
+  return {
+    edits: sections.filter(s => !isCreated(s)).join(""),
+    created: sections.filter(isCreated).join(""),
+  };
+}
+
+/** @returns {string[]} The files a patch creates, text or binary. */
+export function createdFiles(text) {
+  return [
+    ...new Set([
+      ...[...text.matchAll(/^diff --git a\/\S+ b\/(\S+)\r?\nnew file mode /gm)].map(m => m[1]),
+      ...[...text.matchAll(/^--- \/dev\/null\r?\n\+\+\+ b\/(\S+)/gm)].map(m => m[1]),
+    ]),
+  ];
+}
+
 export function patchName(engineRelPath) {
   return engineRelPath.split("/").join("__") + ".patch";
 }

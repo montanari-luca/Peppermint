@@ -41,10 +41,12 @@ import {
   engineMajor,
   gitShow,
   listFiles,
+  createdFiles,
   parseHunks,
   patchesDir,
   root,
   runPatch,
+  splitCreated,
   srcDir,
   tmpDir,
 } from "./lib.mjs";
@@ -135,20 +137,6 @@ function stateBefore(patchPath, targets, dir) {
       dir
     );
   }
-}
-
-/**
- * Splits a patch into the sections that edit existing files and the sections
- * that create new files. New files have nothing in the engine to adapt
- * against, so they are carried over unchanged.
- */
-function splitCreated(text) {
-  const sections = text.split(/^(?=diff --git )/m);
-  const isCreated = section => /^--- \/dev\/null/m.test(section);
-  return {
-    edits: sections.filter(s => !isCreated(s)).join(""),
-    created: sections.filter(isCreated).join(""),
-  };
 }
 
 function runGit(...args) {
@@ -256,7 +244,8 @@ function ackFor(patchRel, hunk, action) {
 function regenerate(patchRel) {
   const patchPath = path.join(root, patchRel);
   const { edits, created } = splitCreated(fs.readFileSync(patchPath, "utf8"));
-  if (!targetsOf(edits).length || /^--- \/dev\/null/m.test(edits)) {
+  // A binary edit has no hunks to place; rewriting the patch would lose it.
+  if (!targetsOf(edits).length || /^--- \/dev\/null/m.test(edits) || /^GIT binary patch$/m.test(edits)) {
     return false;
   }
   const text = resolveTargets(edits);
@@ -372,7 +361,7 @@ function regenerate(patchRel) {
     fs.writeFileSync(patchPath, out + created);
     // Surfer applies the new patch on top of this state in the next round.
     for (const target of targets) {
-      fs.copyFileSync(path.join(before, target), path.join(engineDir, target));
+      resetTarget(before, target);
     }
     const notes = [
       entry.droppedUpstream.length && `${entry.droppedUpstream.length} hunks upstream dropped`,
@@ -390,6 +379,90 @@ function regenerate(patchRel) {
   }
 }
 
+/**
+ * Import steps that run before Surfer edit some engine files too (ffprefs adds
+ * `#include zen.js` to firefox.js). stateBefore() rebuilds a file from
+ * Firefox's tree, so a file reset from it loses those edits: the steps run
+ * again once Surfer is done.
+ */
+const PREPARED = { "browser/app/profile/firefox.js": ["npm", ["run", "ffprefs"]] };
+const prepare = new Set();
+
+function resetTarget(dir, target) {
+  fs.copyFileSync(path.join(dir, target), path.join(engineDir, target));
+  if (PREPARED[target]) {
+    prepare.add(target);
+  }
+}
+
+function rerunPreparation() {
+  for (const target of prepare) {
+    const [command, args] = PREPARED[target];
+    const result = spawnSync(command, args, {
+      cwd: root,
+      encoding: "utf8",
+      shell: process.platform === "win32",
+    });
+    if (result.status !== 0) {
+      console.error(`surfer-import: \`${command} ${args.join(" ")}\` failed:\n${result.stdout}${result.stderr}`);
+      return false;
+    }
+    console.log(`surfer-import: ${target} was reset, ran \`${command} ${args.join(" ")}\` again`);
+  }
+  return true;
+}
+
+/**
+ * A patch that creates files cannot be applied again once Surfer fails to
+ * revert it (an earlier round put a file it edits back to its state before
+ * it): the files it created are still in engine/ and `git apply` refuses to
+ * overwrite them. Removes those files, when Firefox's tree does not have
+ * them, and takes its edits out of the files it edits, so the next round
+ * applies the patch as it is instead of rewriting it.
+ */
+function clearCreatedFiles(patchRel, output) {
+  const patchPath = path.join(root, patchRel);
+  const text = fs.readFileSync(patchPath, "utf8");
+  const existing = new Set(
+    [...output.matchAll(/error: (\S+): already exists in working directory/g)].map(m => m[1])
+  );
+  const stale = createdFiles(text).filter(
+    file =>
+      existing.has(file) &&
+      spawnSync("git", ["ls-files", "--error-unmatch", "--", file], { cwd: engineDir }).status !== 0
+  );
+  if (!stale.length) {
+    return false;
+  }
+  for (const file of stale) {
+    fs.rmSync(path.join(engineDir, file), { force: true });
+  }
+  const { edits } = splitCreated(text);
+  const work = tmpDir("pm-created-");
+  try {
+    const editsFile = path.join(work, "edits.patch");
+    fs.writeFileSync(editsFile, edits);
+    const reverse = args =>
+      spawnSync("git", ["apply", ...args, "--ignore-space-change", "--ignore-whitespace", editsFile], {
+        cwd: engineDir,
+      }).status === 0;
+    // Still applied: take only its own lines out, keep everything else.
+    if (reverse(["--check", "-R"])) {
+      reverse(["-R"]);
+    } else if (!reverse(["--check"])) {
+      const targets = targetsOf(resolveTargets(edits));
+      stateBefore(patchPath, targets, work);
+      for (const target of targets.filter(t => fs.existsSync(path.join(work, t)))) {
+        resetTarget(work, target);
+      }
+    }
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+  console.log(`surfer-import: ${patchRel}: removed ${stale.length} files an earlier apply left in engine/`);
+  return true;
+}
+
 function writeReport() {
   fs.mkdirSync(path.dirname(reportFile), { recursive: true });
   fs.writeFileSync(reportFile, `${JSON.stringify(report, null, 2)}\n`);
@@ -401,10 +474,15 @@ const rewritten = new Set(
     : []
 );
 
+const cleared = new Set();
 for (let round = 0; round < MAX_ROUNDS; round++) {
   const { ok, output } = runSurfer();
   if (ok) {
     process.stdout.write(output);
+    if (!rerunPreparation()) {
+      writeReport();
+      process.exit(1);
+    }
     fs.writeFileSync(listFile, [...rewritten].sort().join("\n") + (rewritten.size ? "\n" : ""));
     console.log(`surfer-import: done, ${rewritten.size} patches adapted to this engine`);
     writeReport();
@@ -413,6 +491,17 @@ for (let round = 0; round < MAX_ROUNDS; round++) {
   const bad = failingPatch(output);
   if (!bad) {
     process.stdout.write(output);
+    writeReport();
+    process.exit(1);
+  }
+  if (!cleared.has(bad) && clearCreatedFiles(bad, output)) {
+    cleared.add(bad);
+    continue;
+  }
+  if (bad.startsWith("src/peppermint/")) {
+    // Peppermint's own patches are written for this engine: fix them by hand.
+    process.stdout.write(output);
+    console.error(`surfer-import: ${bad} is Peppermint's own patch and does not apply; fix it`);
     writeReport();
     process.exit(1);
   }
