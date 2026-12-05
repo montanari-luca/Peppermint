@@ -42,6 +42,7 @@
     "use-moz-src": "cd engine && ./mach use-moz-src",
     "ci": "surfer ci --brand release --display-version",
     "audit:fix-safe": "node scripts/npm-audit-safe-fix.mjs",
+    "pm:branding": "node peppermint/scripts/build-branding.mjs",
     "pm:record": "node peppermint/scripts/record-patch.mjs",
     "pm:verify": "node peppermint/scripts/verify.mjs compare peppermint/baseline/engine-snapshot.json --moves peppermint/baseline/moves.json --allow peppermint/baseline/allow.json"
   },
