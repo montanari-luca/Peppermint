@@ -24,20 +24,6 @@ _Peppermint is an independent fork of [Zen](https://github.com/zen-browser/deskt
 
 ---
 
-## ✨ Why Peppermint?
-
-Modern browsers focus too much on adding useless features that you'll maybe end up using once, instead of focusing on actual QoL features that will make your experience more enjoyable & hassle-free; No telemetry, sponsored shortcuts, and UI that fights for your attention. **Peppermint strips it all away and only focuses on making your experience smoother.**
-
-|         🎯 **Focus First**          |     🛡️ **Privacy by Default**     |        ⚡ **Performance Tuned**         |
-| :---------------------------------: | :-------------------------------: | :-------------------------------------: |
-|       Zen-inspired minimal UI       |    No telemetry, no AI, no ads    |  Staged startup, only enabled features  |
-| Vertical tabs, spaces & tab islands |   Isolated spaces & clean links   | Idle tabs unloaded, background work cut |
-|   Command palette for power users   | Ad blocker set up on first launch |      LTO-optimized release builds       |
-
-**Settings → Peppermint features** lists every Peppermint feature with its switch and shortcut, and a feature that is off does not even start.
-
----
-
 ## Features
 
 ### 🛡️ Privacy & security
@@ -96,14 +82,6 @@ Modern browsers focus too much on adding useless features that you'll maybe end 
 - **Staged startup**: Peppermint features start in phases around the first paint, and background wakeups and disk writes are skipped when nothing changed.
 - **Signed updates**: Peppermint's own updater installs an update only when its signed update information and its checksum both match.
 - **Every language Zen ships**: Peppermint's own strings are translated on Crowdin and fall back to English until they are.
-
-### What Peppermint changes in Zen
-
-- Settings stay in `about:preferences`, reorganized, with more options and the **Peppermint features** pane (a switch, the shortcut and search keywords for every feature, and a "New" badge after an update).
-- Panels with consistent colors and design, a polished frosted glass look, and Peppermint's default themes and settings.
-- Sharing saves to a file instead of a share server.
-- Underpowered Mode also covers Zen's blur and motion effects.
-- Many small QoL fixes; Zen's own improvements still arrive every day.
 
 ---
 
