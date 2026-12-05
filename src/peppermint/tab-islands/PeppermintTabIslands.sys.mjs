@@ -4,7 +4,7 @@
 
 /**
  * Tab islands: a tab and the tabs it opens (links, target=_blank, window.open,
- * middle click) are grouped into a colored, collapsible island.
+ * middle click) are grouped into a colored island.
  *
  * An island is a native tab-group flagged with the "peppermint-island"
  * attribute. The flag is derived from the group id prefix, which session
@@ -13,26 +13,21 @@
  * it; this module only creates the island and dissolves it when it is left
  * with a single tab.
  *
- * An island has no name of its own until the user gives it one. Its header
- * then shows the title and icon of its first tab, kept in sync from here, and
- * the group's label stays empty. A custom name is the group's regular label,
- * so session store restores it and clearing it goes back to the automatic one.
+ * An island has no title: its colored border marks it, so it is never
+ * collapsed (that would hide its tabs behind nothing). Ungroup Island and
+ * Close Island are in the context menu of its tabs.
  */
 
 const PREF_ENABLED = "peppermint.tabs.islands.enabled";
 const FTL_FILE = "browser/peppermint-tab-islands.ftl";
 const STYLE_URL =
   "chrome://browser/content/zen-styles/peppermint-tab-islands.css";
-const MENU_ID = "peppermint-island-menu";
 const TAB_MENU_ID = "tabContextMenu";
 const TAB_MENU_ITEM_ID = "context_peppermintTabsToIsland";
+const UNGROUP_ITEM_ID = "context_peppermintUngroupIsland";
+const CLOSE_ITEM_ID = "context_peppermintCloseIsland";
 const ISLAND_ATTR = "peppermint-island";
 const READY_ATTR = "peppermint-island-ready";
-const NAMED_ATTR = "peppermint-island-named";
-const ICON_CLASS = "peppermint-island-icon";
-const NAME_CLASS = "peppermint-island-name";
-const DEFAULT_ICON = "chrome://global/skin/icons/defaultFavicon.svg";
-const HTML_NS = "http://www.w3.org/1999/xhtml";
 const ID_PREFIX = "peppermint-island-";
 
 /**
@@ -106,8 +101,6 @@ function liveTabs(group) {
 
 class TabIslandsWindow {
   #win;
-  #menu = null;
-  #menuGroup = null;
   #scanTimer = 0;
 
   constructor(win) {
@@ -133,17 +126,14 @@ class TabIslandsWindow {
       "TabOpen",
       "TabClose",
       "TabGroupCreate",
+      "TabGroupCollapse",
       "TabGrouped",
       "TabUngrouped",
-      "TabAttrModified",
-      "TabGroupUpdate",
       "dragend",
     ]) {
       win.addEventListener(type, this);
     }
     doc.getElementById(TAB_MENU_ID)?.addEventListener("popupshowing", this);
-    // Capture, so the tab context menu never gets to claim the island header.
-    win.addEventListener("contextmenu", this, true);
     win.addEventListener("unload", () => this.#destroy(), { once: true });
   }
 
@@ -162,17 +152,10 @@ class TabIslandsWindow {
       case "TabGroupCreate":
         this.#adopt(event.target);
         break;
-      case "TabAttrModified":
-        if (
-          event.detail?.changed?.some(
-            name => name == "label" || name == "image"
-          )
-        ) {
-          this.#refreshHeader(event.target.group);
+      case "TabGroupCollapse":
+        if (event.target.hasAttribute?.(ISLAND_ATTR)) {
+          event.target.collapsed = false;
         }
-        break;
-      case "TabGroupUpdate":
-        this.#refreshHeader(event.target);
         break;
       case "TabClose":
       case "TabGrouped":
@@ -180,21 +163,12 @@ class TabIslandsWindow {
       case "dragend":
         this.#scheduleScan();
         break;
-      case "contextmenu":
-        this.#onContextMenu(event);
-        break;
       case "command":
-        if (event.target.id == TAB_MENU_ITEM_ID) {
-          this.#groupSelectedTabs();
-        } else {
-          this.#onMenuCommand(event);
-        }
+        this.#onTabMenuCommand(event.target);
         break;
       case "popupshowing":
         if (event.target.id == TAB_MENU_ID) {
-          this.#updateTabMenuItem(event.target);
-        } else if (event.target.id == MENU_ID) {
-          this.#updateMenu();
+          this.#updateTabMenu(event.target);
         }
         break;
     }
@@ -206,41 +180,14 @@ class TabIslandsWindow {
     }
     group.setAttribute(ISLAND_ATTR, "");
     group.saveOnWindowClose = false;
+    // Islands saved collapsed before they lost their header.
+    if (group.collapsed) {
+      group.collapsed = false;
+    }
     // A restored island that is already full has been seen with several tabs.
     if (liveTabs(group).length > 1) {
       group.setAttribute(READY_ATTR, "");
     }
-    this.#refreshHeader(group);
-  }
-
-  /**
-   * Keeps the island header showing the first tab's icon and, unless the
-   * island has a custom name, its title.
-   *
-   * @param {MozTabbrowserTabGroup} [group]
-   */
-  #refreshHeader(group) {
-    const container = group?.querySelector?.(
-      ":scope > .tab-group-label-container"
-    );
-    if (!container || !group.hasAttribute(ISLAND_ATTR)) {
-      return;
-    }
-    let icon = container.querySelector(`.${ICON_CLASS}`);
-    let name = container.querySelector(`.${NAME_CLASS}`);
-    if (!icon) {
-      const doc = this.#win.document;
-      icon = doc.createElementNS(HTML_NS, "img");
-      icon.className = ICON_CLASS;
-      icon.alt = "";
-      name = doc.createElementNS(HTML_NS, "span");
-      name.className = NAME_CLASS;
-      container.querySelector(".tab-group-label").before(icon, name);
-    }
-    const first = liveTabs(group)[0];
-    group.toggleAttribute(NAMED_ATTR, !!group.label?.trim());
-    name.textContent = first?.label ?? "";
-    icon.src = first?.getAttribute("image") || DEFAULT_ICON;
   }
 
   #onTabOpened(tab) {
@@ -264,49 +211,101 @@ class TabIslandsWindow {
       insertBefore: tabs[0],
     });
     group?.setAttribute(READY_ATTR, "");
-    this.#refreshHeader(group);
     return group;
   }
 
   /**
    * @param {XULPopupElement} menu The tab context menu
-   * @returns {MozTabbrowserTab[]} The multi-selected tabs the menu was opened
-   *   on, or none when it was opened on a single tab
+   * @returns {MozTabbrowserTab} The tab the menu was opened on
    */
-  #contextSelection(menu) {
-    const { gBrowser } = this.#win;
+  #contextTab(menu) {
     const trigger = menu.triggerNode;
-    const tab =
-      trigger?.tab || trigger?.closest?.("tab") || gBrowser.selectedTab;
-    return tab.multiselected ? gBrowser.selectedTabs : [];
+    return (
+      trigger?.tab ||
+      trigger?.closest?.("tab") ||
+      this.#win.gBrowser.selectedTab
+    );
   }
 
   /**
-   * Adds the "Add n Tabs to a New Island" item next to Zen's "Join n Tabs"
-   * and shows it when the selected tabs can form an island.
+   * @param {string} id
+   * @param {Element} anchor The item to add it after
+   * @returns {XULElement} The context menu item, created the first time
    */
-  #updateTabMenuItem(menu) {
+  #menuItem(id, anchor) {
     const doc = this.#win.document;
-    let item = doc.getElementById(TAB_MENU_ITEM_ID);
+    let item = doc.getElementById(id);
     if (!item) {
-      const anchor = doc.getElementById("context_zenSplitTabs");
-      if (!anchor) {
-        return;
-      }
       item = doc.createXULElement("menuitem");
-      item.id = TAB_MENU_ITEM_ID;
-      item.setAttribute("hidden", "true");
+      item.id = id;
+      item.hidden = true;
       item.addEventListener("command", this);
       anchor.after(item);
     }
-    const tabs = this.#contextSelection(menu);
+    return item;
+  }
+
+  /**
+   * Shows "Add n Tabs to a New Island" next to Zen's "Join n Tabs" when the
+   * selected tabs can form an island, and Ungroup Island and Close Island when
+   * the menu is opened on a tab of an island.
+   */
+  #updateTabMenu(menu) {
+    const anchor = this.#win.document.getElementById("context_zenSplitTabs");
+    if (!anchor) {
+      return;
+    }
+    const toIsland = this.#menuItem(TAB_MENU_ITEM_ID, anchor);
+    const ungroup = this.#menuItem(UNGROUP_ITEM_ID, toIsland);
+    const close = this.#menuItem(CLOSE_ITEM_ID, ungroup);
+
+    const tab = this.#contextTab(menu);
+    const tabs = tab.multiselected ? this.#win.gBrowser.selectedTabs : [];
     const show =
       Services.prefs.getBoolPref(PREF_ENABLED, true) &&
       canGroupIntoIsland(tabs);
-    item.hidden = !show;
+    toIsland.hidden = !show;
     if (show) {
-      doc.l10n.setAttributes(item, "peppermint-tabs-to-new-island", {
-        tabCount: tabs.length,
+      this.#win.document.l10n.setAttributes(
+        toIsland,
+        "peppermint-tabs-to-new-island",
+        { tabCount: tabs.length }
+      );
+    }
+
+    const island = tab.group?.hasAttribute(ISLAND_ATTR) ? tab.group : null;
+    for (const [item, l10nId] of [
+      [ungroup, "peppermint-island-ungroup"],
+      [close, "peppermint-island-close"],
+    ]) {
+      item.hidden = !island;
+      item.peppermintIsland = island;
+      if (island) {
+        this.#win.document.l10n.setAttributes(item, l10nId);
+      }
+    }
+  }
+
+  #onTabMenuCommand(item) {
+    if (item.id == TAB_MENU_ITEM_ID) {
+      this.#groupSelectedTabs();
+      return;
+    }
+    const island = item.peppermintIsland;
+    item.peppermintIsland = null;
+    if (!island?.isConnected) {
+      return;
+    }
+    if (item.id == UNGROUP_ITEM_ID) {
+      this.#ungroup(island);
+    } else if (item.id == CLOSE_ITEM_ID) {
+      const { TabMetrics } = ChromeUtils.importESModule(
+        "moz-src:///browser/components/tabbrowser/TabMetrics.sys.mjs"
+      );
+      this.#win.gBrowser.removeTabGroup(island, {
+        metricsContext: TabMetrics.userTriggeredContext(
+          TabMetrics.METRIC_SOURCE.TAB_MENU
+        ),
       });
     }
   }
@@ -342,7 +341,6 @@ class TabIslandsWindow {
     for (const group of document.querySelectorAll(
       `tab-group[${ISLAND_ATTR}]`
     )) {
-      this.#refreshHeader(group);
       const count = liveTabs(group).length;
       if (count > 1) {
         group.setAttribute(READY_ATTR, "");
@@ -363,84 +361,6 @@ class TabIslandsWindow {
     const { gBrowser } = this.#win;
     for (const tab of liveTabs(group).reverse()) {
       gBrowser.ungroupTab(tab);
-    }
-  }
-
-  #onContextMenu(event) {
-    const container = event.target.closest?.(".tab-group-label-container");
-    const group = container?.parentElement;
-    if (!group?.hasAttribute(ISLAND_ATTR)) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    this.#menuGroup = group;
-    this.#ensureMenu().openPopupAtScreen(event.screenX, event.screenY, true);
-  }
-
-  #ensureMenu() {
-    if (this.#menu) {
-      return this.#menu;
-    }
-    const doc = this.#win.document;
-    const menu = doc.createXULElement("menupopup");
-    menu.id = MENU_ID;
-    for (const [action, l10nId] of [
-      ["toggle", "peppermint-island-collapse"],
-      ["rename", "peppermint-island-rename"],
-      ["ungroup", "peppermint-island-ungroup"],
-      ["close", "peppermint-island-close"],
-    ]) {
-      const item = doc.createXULElement("menuitem");
-      item.setAttribute("data-action", action);
-      doc.l10n.setAttributes(item, l10nId);
-      menu.appendChild(item);
-    }
-    menu.addEventListener("command", this);
-    menu.addEventListener("popupshowing", this);
-    (doc.getElementById("mainPopupSet") || doc.documentElement).appendChild(
-      menu
-    );
-    this.#menu = menu;
-    return menu;
-  }
-
-  #updateMenu() {
-    const toggle = this.#menu.querySelector('[data-action="toggle"]');
-    this.#win.document.l10n.setAttributes(
-      toggle,
-      this.#menuGroup?.collapsed
-        ? "peppermint-island-expand"
-        : "peppermint-island-collapse"
-    );
-  }
-
-  #onMenuCommand(event) {
-    const group = this.#menuGroup;
-    this.#menuGroup = null;
-    if (!group?.isConnected) {
-      return;
-    }
-    const { gBrowser } = this.#win;
-    const { TabMetrics } = ChromeUtils.importESModule(
-      "moz-src:///browser/components/tabbrowser/TabMetrics.sys.mjs"
-    );
-    const metricsContext = TabMetrics.userTriggeredContext(
-      TabMetrics.METRIC_SOURCE.TAB_GROUP_MENU
-    );
-    switch (event.target.getAttribute("data-action")) {
-      case "toggle":
-        group.collapsed = !group.collapsed;
-        break;
-      case "rename":
-        gBrowser.tabGroupMenu.openEditModal(group);
-        break;
-      case "ungroup":
-        this.#ungroup(group);
-        break;
-      case "close":
-        gBrowser.removeTabGroup(group, { metricsContext });
-        break;
     }
   }
 }

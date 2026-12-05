@@ -9,14 +9,8 @@
 peppermint-tabs-to-new-island =
     .label = Add { $tabCount } Tabs to a New Island
 
-## Context menu of a tab island header
+## Shown on a tab of an island
 
-peppermint-island-collapse =
-    .label = Collapse Island
-peppermint-island-expand =
-    .label = Expand Island
-peppermint-island-rename =
-    .label = Rename or Recolor Island…
 peppermint-island-ungroup =
     .label = Ungroup Island
 peppermint-island-close =

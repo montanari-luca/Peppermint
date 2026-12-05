@@ -101,34 +101,26 @@ add_task(async function test_pinned_opener_forms_no_island() {
   BrowserTestUtils.removeTab(opener);
 });
 
-add_task(async function test_island_name_is_automatic_until_renamed() {
+add_task(async function test_island_has_no_title_and_never_collapses() {
   const opener = await openPlainTab();
   const child = await openTab(opener);
   const island = await waitForIsland(child);
-  const nameOf = () =>
-    island.querySelector(".peppermint-island-name")?.textContent;
 
-  await TestUtils.waitForCondition(
-    () => nameOf() === opener.label,
-    "The header shows the first tab's title"
-  );
+  const header = island.querySelector(":scope > .tab-group-label-container");
   Assert.ok(
-    island.querySelector(".peppermint-island-icon")?.src,
-    "The header shows an icon"
+    !header || window.getComputedStyle(header).display == "none",
+    "The island shows no title"
   );
-  Assert.ok(!island.hasAttribute("peppermint-island-named"), "Unnamed");
-
-  island.label = "Research";
-  await TestUtils.waitForCondition(
-    () => island.hasAttribute("peppermint-island-named"),
-    "A custom name takes over"
+  Assert.notEqual(
+    window.getComputedStyle(island).boxShadow,
+    "none",
+    "The colored border marks the island"
   );
-  Assert.equal(island.label, "Research", "The custom name is the label");
 
-  island.label = "";
+  island.collapsed = true;
   await TestUtils.waitForCondition(
-    () => !island.hasAttribute("peppermint-island-named"),
-    "Clearing the name goes back to the automatic one"
+    () => !island.collapsed,
+    "A collapsed island opens again"
   );
 
   BrowserTestUtils.removeTab(child);
@@ -190,26 +182,61 @@ add_task(async function test_island_made_elsewhere_dissolves_with_one_tab() {
   BrowserTestUtils.removeTab(first);
 });
 
-add_task(async function test_ungroup_menu_action_releases_the_tabs() {
+async function openTabMenu(tab) {
+  const menu = document.getElementById("tabContextMenu");
+  const shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
+  EventUtils.synthesizeMouseAtCenter(tab, { type: "contextmenu" });
+  await shown;
+  return menu;
+}
+
+async function activate(menu, id) {
+  const item = document.getElementById(id);
+  Assert.ok(item && !item.hidden, `${id} is shown`);
+  const hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
+  menu.activateItem(item);
+  await hidden;
+}
+
+add_task(async function test_island_items_only_on_island_tabs() {
+  const plain = await openPlainTab();
+  const menu = await openTabMenu(plain);
+  for (const id of ["context_peppermintUngroupIsland", "context_peppermintCloseIsland"]) {
+    Assert.ok(document.getElementById(id)?.hidden, `${id} is hidden outside islands`);
+  }
+  const hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
+  menu.hidePopup();
+  await hidden;
+  BrowserTestUtils.removeTab(plain);
+});
+
+add_task(async function test_ungroup_island_releases_the_tabs() {
   const opener = await openPlainTab();
   const child = await openTab(opener);
-  const island = await waitForIsland(child);
+  await waitForIsland(child);
 
-  const shown = BrowserTestUtils.waitForEvent(document, "popupshown", true);
-  EventUtils.synthesizeMouseAtCenter(
-    island.querySelector(".tab-group-label-container"),
-    { type: "contextmenu" }
-  );
-  const menu = (await shown).target;
-  Assert.equal(menu.id, "peppermint-island-menu", "The island menu opens");
-  const hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
-  menu.activateItem(menu.querySelector('[data-action="ungroup"]'));
-  await hidden;
+  const menu = await openTabMenu(child);
+  await activate(menu, "context_peppermintUngroupIsland");
 
   await TestUtils.waitForCondition(
     () => !opener.group && !child.group,
     "Ungrouping releases both tabs"
   );
+  Assert.ok(opener.isConnected && child.isConnected, "The tabs stay open");
   BrowserTestUtils.removeTab(child);
   BrowserTestUtils.removeTab(opener);
+});
+
+add_task(async function test_close_island_closes_its_tabs() {
+  const opener = await openPlainTab();
+  const child = await openTab(opener);
+  await waitForIsland(child);
+
+  const menu = await openTabMenu(opener);
+  await activate(menu, "context_peppermintCloseIsland");
+
+  await TestUtils.waitForCondition(
+    () => !opener.isConnected && !child.isConnected,
+    "Closing the island closes its tabs"
+  );
 });
