@@ -18,14 +18,17 @@ add_task(async function test_new_window_finishes_zen_ui_startup() {
   await win.document.l10n.ready;
   Assert.ok(win.gZenSiteDataPanel, "A new window has a site panel");
 
-  const copyButton = win.document.getElementById("zen-copy-url-button");
+  Assert.ok(
+    win.document.getElementById("zen-site-data-icon-button"),
+    "The site panel button is in a new window's URL bar"
+  );
+  Assert.ok(
+    !win.document.getElementById("zen-copy-url-button"),
+    "The URL bar has no Copy URL button"
+  );
   const browser = win.gBrowser.selectedBrowser;
   BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
   await BrowserTestUtils.browserLoaded(browser, false, "https://example.com/");
-  await TestUtils.waitForCondition(
-    () => !copyButton.hasAttribute("disabled"),
-    "The site panel follows navigation in a new window"
-  );
 
   await BrowserTestUtils.closeWindow(win);
   for (const tab of gBrowser.tabs.filter(tab => !tabsBefore.has(tab))) {

@@ -158,3 +158,6 @@ peppermint-tab-split-button =
 # peppermint: remove zen-little-window-shortcut-notice-turn-off
 # peppermint: remove zen-little-window-shortcut-notice-dismiss
 # peppermint: remove zen-little-window-download-source
+
+# Copy URL button, gone from the URL bar.
+# peppermint: remove zen-urlbar-copy-url-button
