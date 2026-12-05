@@ -1,0 +1,33 @@
+--- a/browser/base/content/utilityOverlay.js
++++ b/browser/base/content/utilityOverlay.js
+@@ -557,18 +557,12 @@
+ }
+ 
+ function buildHelpMenu() {
+-  document.getElementById("feedbackPage").disabled =
+-    !Services.policies.isAllowed("feedbackCommands");
+-
+   document.getElementById("helpSafeMode").disabled =
+     !Services.policies.isAllowed("safeMode");
+ 
+   document.getElementById("troubleShooting").disabled =
+     !Services.policies.isAllowed("aboutSupport");
+ 
+-  document.getElementById("menu_referralsPage").hidden =
+-    !Services.prefs.getBoolPref("browser.referrals.enabled");
+-
+   let supportMenu = Services.policies.getSupportMenu();
+   if (supportMenu) {
+     let menuitem = document.getElementById("helpPolicySupport");
+@@ -579,11 +573,6 @@
+     }
+     document.getElementById("helpPolicySeparator").hidden = false;
+   }
+-
+-  // Enable/disable the "Report Web Forgery" menu item.
+-  if (typeof gSafeBrowsing != "undefined") {
+-    gSafeBrowsing.setReportPhishingMenu();
+-  }
+ }
+ 
+ function isElementVisible(aElement) {
