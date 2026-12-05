@@ -132,8 +132,12 @@ if (flag("--download") && !run("npm", ["run", "download"])) {
 }
 
 let importReport = "not run";
+let compatSummary = "";
 if (flag("--check-import")) {
-  const ok = run("npm", ["run", "import"]);
+  // The adapter re-bases Zen patches that fail on the pinned engine on their
+  // versions from before this merge.
+  const ok = run("npm", ["run", "import"], { env: { ...process.env, PM_PREV_REF: git("rev-parse", "HEAD") } });
+  compatSummary = summarizeCompat();
   importReport = ok ? "passed" : "FAILED";
   const stale = git("status", "--porcelain", "--", "src", "peppermint");
   if (stale) {
@@ -146,6 +150,29 @@ if (flag("--check-import")) {
         "Fix the engine file and run `npm run pm:record -- <engine path> <feature>`."
     );
   }
+}
+
+/**
+ * One line per Zen patch the import adapted to the pinned Firefox, from the
+ * report surfer-import.mjs writes, for the pull request.
+ */
+function summarizeCompat() {
+  const file = path.join(root, ".dotbuild", "peppermint-compat-report.json");
+  if (!fs.existsSync(file)) {
+    return "";
+  }
+  const { engine, patches } = JSON.parse(fs.readFileSync(file, "utf8"));
+  const lines = Object.entries(patches).map(([patch, p]) => {
+    const notes = [
+      p.unplaced.length && `**${p.unplaced.length} unplaced**`,
+      p.droppedUpstream.length && `${p.droppedUpstream.length} dropped by upstream`,
+      p.fuzzed.length && `${p.fuzzed.length} fuzzed`,
+      p.skipped.length && `${p.skipped.length} skipped (acked)`,
+      p.keptOld.length && `${p.keptOld.length} kept from before (acked)`,
+    ].filter(Boolean);
+    return `  - \`${patch}\`${notes.length ? `: ${notes.join(", ")}` : ""}`;
+  });
+  return lines.length ? `- Zen patches adapted to Firefox ${engine}:\n${lines.join("\n")}\n` : "";
 }
 
 git("-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", `Merge upstream/dev into ${base} (${stamp})`);
@@ -164,7 +191,8 @@ if (flag("--push")) {
       `Automated merge of zen-browser/desktop \`dev\` (${behind} commits).\n\n` +
       `- import check: **${importReport}**\n` +
       "- surfer.json, package-lock.json and branding were resolved by the merge drivers\n" +
-      "- review any file under `src/` listed in `peppermint/compat-patches.txt`: those are Zen patches re-adapted to the pinned Firefox\n";
+      "- review any file under `src/` listed in `peppermint/compat-patches.txt`: those are Zen patches re-adapted to the pinned Firefox\n" +
+      compatSummary;
     // A second run on the same day finds the pull request already open.
     const pr = spawnSync(
       "gh",

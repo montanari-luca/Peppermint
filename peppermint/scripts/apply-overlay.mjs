@@ -17,7 +17,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
+  compatFolders,
   engineDir,
+  engineMajor,
   filesDir,
   git,
   listFiles,
@@ -112,6 +114,11 @@ function apply() {
     revert();
   }
 
+  for (const folder of compatFolders().filter(f => f.major < engineMajor())) {
+    console.warn(
+      `apply-overlay: skipping ${path.relative(root, folder.dir)}, the engine is past Firefox ${folder.major}: delete it`
+    );
+  }
   const patches = listOverlayPatches();
   const manifest = [];
   const failures = [];

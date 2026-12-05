@@ -33,6 +33,7 @@ Never edit a file that exists in zen-browser/desktop (except the paths in `peppe
 - Merge sync PRs with a merge commit, never squash or rebase.
 - A failed overlay patch in a sync PR means Zen changed lines Peppermint edits: fix the file under `engine/`, run `pm:record`, push to the sync branch.
 - Patches in `peppermint/compat-patches.txt` are Zen patches rewritten by `npm run import` for the pinned Firefox. After a merge, take Zen's copy and re-run the import.
+- The import adapts hunk by hunk: a hunk upstream only moved keeps its previous shape, a new one must apply exactly. A hunk it cannot place fails the import (`.dotbuild/peppermint-compat-report.json` lists them): carry the change in `peppermint/patches/fx<N>-compat/` (overlays) or `src/peppermint/fx<N>-compat/` (shims), then acknowledge it in `peppermint/patches/fx<N>-compat/acks.json` ("skip", "fuzz" or "keep-old", with a reason). Everything in an `fx<N>-compat` folder exists only while the engine is Firefox N; delete the folders when it moves on (a node test fails until you do).
 - Releases come only from `.github/workflows/peppermint-release.yml` (see `peppermint/RELEASING.md`), never from a local build.
 - CI: `peppermint-checks.yml` on every push (suites listed in `moz.build`, `node --test "peppermint/scripts/tests/*.test.mjs"`, workflow lint), `peppermint-tests.yml` nightly. Keep both green.
 

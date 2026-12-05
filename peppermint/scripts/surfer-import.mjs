@@ -9,9 +9,23 @@
  * Zen's dev branch often carries patches for the next Firefox candidate while
  * surfer.json still pins the current release. When one of Zen's patches no
  * longer applies cleanly, this wrapper rewrites it in src/ against the real
- * engine files: Zen's hunks are applied with fuzz and whatever applied becomes
- * the new patch. Hunks that could not be placed are carried by the matching
- * Peppermint overlay patch instead, so nothing is lost.
+ * engine files, one hunk at a time:
+ *
+ * - A hunk whose changed lines equal those of a hunk in the previous version
+ *   of the patch (the last one that applied to this engine, see
+ *   previousRef()) is applied in that previous, known-good shape. Upstream
+ *   only moved or re-indented it for the newer Firefox.
+ * - A hunk upstream added or changed is applied exactly (any line offset, no
+ *   fuzz), then ignoring whitespace. Without a previous version, fuzz 2 is
+ *   allowed, as nothing better is known.
+ * - A hunk that cannot be placed fails the import, unless
+ *   peppermint/patches/fx<major>-compat/acks.json acknowledges it ("skip" it,
+ *   or allow "fuzz" 2). A hunk of the previous version that upstream dropped
+ *   is left out, unless acknowledged as "keep-old". Nothing is dropped
+ *   silently.
+ *
+ * What was done is written to .dotbuild/peppermint-compat-report.json, which
+ * sync-upstream.mjs copies into the sync pull request.
  *
  * Rewritten patches are listed in peppermint/compat-patches.txt. After an
  * upstream merge, take upstream's version of those files and run
@@ -23,8 +37,11 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   engineDir,
+  engineMajor,
   gitShow,
   listFiles,
+  parseHunks,
+  patchesDir,
   root,
   runPatch,
   srcDir,
@@ -32,7 +49,13 @@ import {
 } from "./lib.mjs";
 
 const listFile = path.join(root, "peppermint", "compat-patches.txt");
+const reportFile = path.join(root, ".dotbuild", "peppermint-compat-report.json");
 const MAX_ROUNDS = 60;
+
+const engineVersion = JSON.parse(fs.readFileSync(path.join(root, "surfer.json"), "utf8")).version.version;
+const acksFile = path.join(patchesDir, `fx${engineMajor()}-compat`, "acks.json");
+const acks = fs.existsSync(acksFile) ? JSON.parse(fs.readFileSync(acksFile, "utf8")).acks : [];
+const report = { engine: engineVersion, prevRef: null, patches: {} };
 
 function runSurfer() {
   const result = spawnSync("npx", ["surfer", "import"], {
@@ -127,24 +150,110 @@ function splitCreated(text) {
   };
 }
 
-function regenerate(patchRel) {
-  const patchPath = path.join(root, patchRel);
-  const { edits, created } = splitCreated(fs.readFileSync(patchPath, "utf8"));
-  let text = edits;
-  if (!targetsOf(text).length || /^--- \/dev\/null/m.test(text)) {
-    return false;
+function runGit(...args) {
+  return spawnSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 });
+}
+
+/**
+ * The commit whose src/ holds the last versions of Zen's patches that applied
+ * to this engine: PM_PREV_REF when set, HEAD during a merge, otherwise the
+ * state just before the most recent upstream merge on this branch.
+ */
+function previousRef() {
+  if (process.env.PM_PREV_REF) {
+    return process.env.PM_PREV_REF;
   }
+  if (runGit("rev-parse", "-q", "--verify", "MERGE_HEAD").status === 0) {
+    return "HEAD";
+  }
+  const merges = runGit("log", "--first-parent", "--merges", "--format=%H %P", "-n", "200", "HEAD");
+  for (const line of (merges.stdout ?? "").split("\n").filter(Boolean)) {
+    const [, first, second] = line.split(" ");
+    if (second && runGit("merge-base", "--is-ancestor", second, "refs/remotes/upstream/dev").status === 0) {
+      return first;
+    }
+  }
+  return null;
+}
+
+function gitText(spec) {
+  const result = runGit("show", spec);
+  return result.status === 0 ? result.stdout : null;
+}
+
+function resolveTargets(text) {
   for (const target of targetsOf(text)) {
     const actual = resolveTarget(target);
     if (actual && actual !== target) {
       text = text.split(target).join(actual);
     }
   }
+  return text;
+}
+
+/**
+ * The previous version of a patch: same path at previousRef(), or, when
+ * upstream renamed it (drag-and-drop-js.patch became drag-and-drop-mjs.patch
+ * when Firefox made the file a module), a patch of the same directory there
+ * that edits the same engine files.
+ */
+function previousVersion(patchRel, targets) {
+  const ref = (report.prevRef ??= previousRef());
+  if (!ref) {
+    return null;
+  }
+  const same = gitText(`${ref}:${patchRel}`);
+  if (same !== null) {
+    return { from: `${patchRel}@${ref}`, text: resolveTargets(splitCreated(same).edits) };
+  }
+  const dir = path.posix.dirname(patchRel);
+  const names = runGit("ls-tree", "--name-only", `${ref}:${dir}/`);
+  const wanted = [...targets].sort().join("\n");
+  for (const name of (names.stdout ?? "").split("\n").filter(n => n.endsWith(".patch"))) {
+    const text = gitText(`${ref}:${dir}/${name}`);
+    const edits = text && resolveTargets(splitCreated(text).edits);
+    if (edits && [...targetsOf(edits)].sort().join("\n") === wanted) {
+      return { from: `${dir}/${name}@${ref}`, text: edits };
+    }
+  }
+  return null;
+}
+
+function applyHunk(hunk, dir, work, extra) {
+  const file = path.join(work, "hunk.patch");
+  fs.writeFileSync(file, hunk.text);
+  return runPatch(
+    ["-p1", ...extra, "--forward", "--batch", "--no-backup-if-mismatch", "-r", "/dev/null", "-i", file],
+    dir
+  );
+}
+
+function ackFor(patchRel, hunk, action) {
+  return acks.find(a => a.patch === patchRel && a.hunk === hunk.hash && a.action === action);
+}
+
+function regenerate(patchRel) {
+  const patchPath = path.join(root, patchRel);
+  const { edits, created } = splitCreated(fs.readFileSync(patchPath, "utf8"));
+  if (!targetsOf(edits).length || /^--- \/dev\/null/m.test(edits)) {
+    return false;
+  }
+  const text = resolveTargets(edits);
   const targets = targetsOf(text);
+  const previous = previousVersion(patchRel, targets);
+  const entry = (report.patches[patchRel] = {
+    previous: previous?.from ?? null,
+    kept: 0,
+    exact: 0,
+    whitespace: 0,
+    fuzzed: [],
+    skipped: [],
+    keptOld: [],
+    droppedUpstream: [],
+    unplaced: [],
+  });
 
   const work = tmpDir("pm-rebase-");
-  const source = path.join(work, "source.patch");
-  fs.writeFileSync(source, text);
   try {
     const before = path.join(work, "before");
     const after = path.join(work, "after");
@@ -155,25 +264,67 @@ function regenerate(patchRel) {
         return false;
       }
       fs.mkdirSync(path.dirname(path.join(after, target)), { recursive: true });
-    }
-    // Fuzz 2 still needs the context line next to each change to match. Fuzz 3
-    // ignores all three context lines and drops the hunk at its old line
-    // number, wherever that now is (it once put a tuple entry inside an
-    // unrelated loop), so a hunk that needs it is dropped and reported instead.
-    for (const target of targets) {
       fs.copyFileSync(path.join(before, target), path.join(after, target));
     }
-    const result = runPatch(
-      ["-p1", "-F2", "--forward", "--force", "--batch", "--no-backup-if-mismatch", "-r", "/dev/null", "-i", source],
-      after
-    );
-    const applied = result.ok || /succeeded/.test(result.output);
-    if (!result.ok) {
-      const dropped = result.output.split("\n").filter(line => /FAILED/.test(line));
-      console.warn(
-        `surfer-import: ${patchRel}: hunks that no longer apply were dropped, carry them in an overlay patch:\n  ` +
-          dropped.join("\n  ")
+
+    // Fuzz 3 ignores every context line and drops a hunk at its old line
+    // number, wherever that now is (it once put a tuple entry inside an
+    // unrelated loop), so it is never used. Fuzz 2 is only used for hunks
+    // known to be right for this engine, or acknowledged.
+    const newHunks = parseHunks(text);
+    const oldHunks = previous && previous.text !== text ? parseHunks(previous.text) : [];
+    const unpaired = [...oldHunks];
+    const describe = h => ({ hash: h.hash, target: h.target, change: h.summary });
+    for (const hunk of newHunks) {
+      const index = unpaired.findIndex(o => o.key === hunk.key);
+      const old = index === -1 ? null : unpaired.splice(index, 1)[0];
+      if (ackFor(patchRel, hunk, "skip")) {
+        entry.skipped.push(describe(hunk));
+        continue;
+      }
+      if (old && applyHunk(old, after, work, ["-F2"]).ok) {
+        entry.kept++;
+        continue;
+      }
+      const fuzz = !previous || ackFor(patchRel, hunk, "fuzz") ? "-F2" : "-F0";
+      let result = applyHunk(hunk, after, work, [fuzz]);
+      if (result.ok) {
+        entry.exact++;
+      } else if ((result = applyHunk(hunk, after, work, [fuzz, "-l"])).ok) {
+        entry.whitespace++;
+      } else {
+        entry.unplaced.push(describe(hunk));
+        continue;
+      }
+      if (/with fuzz/.test(result.output)) {
+        entry.fuzzed.push(describe(hunk));
+      }
+    }
+    for (const old of unpaired) {
+      if (!ackFor(patchRel, old, "keep-old")) {
+        entry.droppedUpstream.push(describe(old));
+      } else if (applyHunk(old, after, work, ["-F2"]).ok) {
+        entry.keptOld.push(describe(old));
+      } else {
+        entry.unplaced.push(describe(old));
+      }
+    }
+
+    if (entry.unplaced.length) {
+      const rel = path.relative(root, acksFile).split(path.sep).join("/");
+      console.error(
+        `surfer-import: ${patchRel}: ${entry.unplaced.length} hunks cannot be placed on Firefox ${engineVersion}` +
+          (previous ? ` (previous version: ${previous.from})` : "") +
+          ":\n" +
+          entry.unplaced.map(h => `  ${h.hash} ${h.target}: ${h.change}`).join("\n") +
+          (entry.droppedUpstream.length
+            ? "\n  upstream also dropped these hunks of the previous version:\n" +
+              entry.droppedUpstream.map(h => `  ${h.hash} ${h.target}: ${h.change}`).join("\n")
+            : "") +
+          `\nCarry the change in a peppermint/patches/fx${engineMajor()}-compat overlay or a shim, then acknowledge each hunk in ${rel}:\n` +
+          '  { "patch": "<patch>", "hunk": "<hash>", "action": "skip" | "fuzz" | "keep-old", "reason": "..." }'
       );
+      return false;
     }
 
     let out = "";
@@ -192,17 +343,33 @@ function regenerate(patchRel) {
       }
     }
     if (!out) {
-      return applied;
+      console.error(`surfer-import: ${patchRel}: nothing of it is left to apply`);
+      return false;
     }
     fs.writeFileSync(patchPath, out + created);
     // Surfer applies the new patch on top of this state in the next round.
     for (const target of targets) {
       fs.copyFileSync(path.join(before, target), path.join(engineDir, target));
     }
+    const notes = [
+      entry.droppedUpstream.length && `${entry.droppedUpstream.length} hunks upstream dropped`,
+      entry.fuzzed.length && `${entry.fuzzed.length} placed with fuzz`,
+      entry.skipped.length && `${entry.skipped.length} skipped (acknowledged)`,
+      entry.keptOld.length && `${entry.keptOld.length} kept from the previous version (acknowledged)`,
+    ].filter(Boolean);
+    console.log(
+      `surfer-import: ${patchRel}: ${entry.kept} hunks kept in their previous shape, ${entry.exact} placed exactly, ` +
+        `${entry.whitespace} ignoring whitespace${notes.length ? `; ${notes.join(", ")}` : ""}`
+    );
     return true;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
+}
+
+function writeReport() {
+  fs.mkdirSync(path.dirname(reportFile), { recursive: true });
+  fs.writeFileSync(reportFile, `${JSON.stringify(report, null, 2)}\n`);
 }
 
 const rewritten = new Set(
@@ -217,20 +384,24 @@ for (let round = 0; round < MAX_ROUNDS; round++) {
     process.stdout.write(output);
     fs.writeFileSync(listFile, [...rewritten].sort().join("\n") + (rewritten.size ? "\n" : ""));
     console.log(`surfer-import: done, ${rewritten.size} patches adapted to this engine`);
+    writeReport();
     process.exit(0);
   }
   const bad = failingPatch(output);
   if (!bad) {
     process.stdout.write(output);
+    writeReport();
     process.exit(1);
   }
   console.log(`surfer-import: ${bad} does not apply to this engine, adapting`);
   if (!regenerate(bad)) {
     process.stdout.write(output);
     console.error(`surfer-import: could not adapt ${bad}`);
+    writeReport();
     process.exit(1);
   }
   rewritten.add(bad);
 }
 console.error("surfer-import: gave up after too many rounds");
+writeReport();
 process.exit(1);

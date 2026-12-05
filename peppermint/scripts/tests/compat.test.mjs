@@ -1,0 +1,81 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+
+// The fx<N>-compat convention and the import adapter's hunk matching
+// (surfer-import.mjs).
+
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { compatFolders, engineMajor, parseHunks, root } from "../lib.mjs";
+
+test("no compat folder outlives the Firefox version it was written for", () => {
+  const stale = compatFolders()
+    .filter(folder => folder.major < engineMajor())
+    .map(folder => path.relative(root, folder.dir));
+  assert.deepEqual(
+    stale,
+    [],
+    `The engine is Firefox ${engineMajor()}: delete these folders and their acks (see their README.md)`
+  );
+});
+
+test("compat acknowledgements name a Zen patch, a known action and a reason", () => {
+  for (const folder of compatFolders()) {
+    const file = path.join(folder.dir, "acks.json");
+    if (!fs.existsSync(file)) {
+      continue;
+    }
+    for (const ack of JSON.parse(fs.readFileSync(file, "utf8")).acks) {
+      assert.match(ack.patch, /^src\/.+\.patch$/, JSON.stringify(ack));
+      assert.match(ack.hunk, /^[0-9a-f]{12}$/, JSON.stringify(ack));
+      assert.ok(["skip", "fuzz", "keep-old"].includes(ack.action), JSON.stringify(ack));
+      assert.ok(ack.reason?.trim(), `${ack.hunk} needs a reason`);
+    }
+  }
+});
+
+const before = `diff --git a/a.js b/a.js
+--- a/a.js
++++ b/a.js
+@@ -1,4 +1,4 @@
+ function f() {
+-  return 1;
++  return 2;
+ }
+@@ -10,3 +10,4 @@ g
+ x
++y
+ z
+\\ No newline at end of file
+`;
+
+const reindented = `diff --git a/a.js b/a.js
+--- a/a.js
++++ b/a.js
+@@ -5,4 +5,4 @@ export class A {
+   f() {
+-    return 1;
++    return 2;
+   }
+`;
+
+test("hunks are split with their own file header", () => {
+  const hunks = parseHunks(before);
+  assert.equal(hunks.length, 2);
+  assert.ok(hunks.every(h => h.target === "a.js"));
+  assert.ok(hunks[0].text.startsWith("--- a/a.js\n+++ b/a.js\n@@ -1,4 +1,4 @@"));
+  assert.ok(hunks[1].text.includes("\\ No newline at end of file"));
+});
+
+test("a re-indented hunk has the same key, a different change does not", () => {
+  const [first, second] = parseHunks(before);
+  const [moved] = parseHunks(reindented);
+  assert.equal(moved.key, first.key);
+  assert.equal(moved.hash, first.hash);
+  assert.notEqual(second.key, first.key);
+  const changed = parseHunks(reindented.replace("return 2;", "return 3;"))[0];
+  assert.notEqual(changed.hash, first.hash);
+});

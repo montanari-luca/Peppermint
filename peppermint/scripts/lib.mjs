@@ -12,6 +12,7 @@
  */
 
 import { execFileSync, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -76,9 +77,44 @@ export function listFiles(dir, predicate = () => true, out = []) {
   return out;
 }
 
+/** The Firefox major version engine/ is pinned to (surfer.json). */
+export function engineMajor() {
+  const surfer = JSON.parse(fs.readFileSync(path.join(root, "surfer.json"), "utf8"));
+  return Number(surfer.version.version.split(".")[0]);
+}
+
+/**
+ * Compat folders hold what Peppermint needs only while the engine is older
+ * than the Firefox Zen targets: peppermint/patches/fx<N>-compat/ (overlays,
+ * acks.json) and src/peppermint/fx<N>-compat/ (shims). Once the engine moves
+ * past N they are obsolete. Returns { dir, major } for each one that exists.
+ */
+export function compatFolders() {
+  const found = [];
+  for (const parent of [patchesDir, path.join(srcDir, "peppermint")]) {
+    if (!fs.existsSync(parent)) {
+      continue;
+    }
+    for (const name of fs.readdirSync(parent)) {
+      const match = /^fx(\d+)-compat$/.exec(name);
+      if (match) {
+        found.push({ dir: path.join(parent, name), major: Number(match[1]) });
+      }
+    }
+  }
+  return found;
+}
+
 /** Overlay patches sorted so that application order is stable. */
 export function listOverlayPatches() {
-  return listFiles(patchesDir, f => f.endsWith(".patch")).sort();
+  const major = engineMajor();
+  const retired = compatFolders()
+    .filter(folder => folder.major < major)
+    .map(folder => folder.dir + path.sep);
+  return listFiles(
+    patchesDir,
+    f => f.endsWith(".patch") && !retired.some(dir => f.startsWith(dir))
+  ).sort();
 }
 
 /** Files a unified diff touches, taken from its `+++ b/...` headers. */
@@ -91,6 +127,60 @@ export function patchTargets(patchText) {
     }
   }
   return targets;
+}
+
+/**
+ * The hunks of a unified diff, each with its target, its text and a key made
+ * of its changed lines without surrounding whitespace: two hunks with the same
+ * key make the same change, wherever they sit and however they are indented.
+ */
+export function parseHunks(text) {
+  const lines = text.split("\n");
+  const hunks = [];
+  let target = null;
+  for (let i = 0; i < lines.length; i++) {
+    const file = /^\+\+\+ b\/(\S+)/.exec(lines[i]);
+    if (file) {
+      target = file[1];
+      continue;
+    }
+    const header = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(lines[i]);
+    if (!header || !target) {
+      continue;
+    }
+    let oldLeft = header[1] === undefined ? 1 : Number(header[1]);
+    let newLeft = header[2] === undefined ? 1 : Number(header[2]);
+    const body = [lines[i]];
+    let j = i + 1;
+    while (j < lines.length && (oldLeft > 0 || newLeft > 0 || lines[j].startsWith("\\"))) {
+      const line = lines[j];
+      if (line.startsWith("\\")) {
+        // "\ No newline at end of file"
+      } else if (line.startsWith("-")) {
+        oldLeft--;
+      } else if (line.startsWith("+")) {
+        newLeft--;
+      } else if (line.startsWith(" ") || line === "") {
+        oldLeft--;
+        newLeft--;
+      } else {
+        break;
+      }
+      body.push(line);
+      j++;
+    }
+    const changed = body.slice(1).filter(l => /^[-+]/.test(l)).map(l => l[0] + l.slice(1).trim());
+    const key = `${target}\n${changed.join("\n")}`;
+    hunks.push({
+      target,
+      text: `--- a/${target}\n+++ b/${target}\n${body.join("\n")}\n`,
+      key,
+      hash: crypto.createHash("sha1").update(key).digest("hex").slice(0, 12),
+      summary: changed.slice(0, 3).join(" | ").slice(0, 160),
+    });
+    i = j - 1;
+  }
+  return hunks;
 }
 
 export function patchName(engineRelPath) {
