@@ -1,0 +1,13 @@
+--- a/zen/tests/kbs/browser_zen_keys.js
++++ b/zen/tests/kbs/browser_zen_keys.js
+@@ -56,10 +56,6 @@
+     switchKey.getAttribute("modifiers"),
+     isMac ? "control" : "alt",
+     "with Control on macOS and Alt elsewhere"
+-  );
+-  ok(
+-    isUnassigned(document.getElementById("zen-toggle-sidebar")),
+-    "Toggle sidebar is unbound by default"
+   );
+ });
+ 

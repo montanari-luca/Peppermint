@@ -1,0 +1,7 @@
+--- a/zen/tests/library/browser.toml
++++ b/zen/tests/library/browser.toml
+@@ -25,4 +25,3 @@
+ 
+ ["browser_library_spaces_refresh.js"]
+ 
+-["browser_library_toggle_sidebar_width.js"]

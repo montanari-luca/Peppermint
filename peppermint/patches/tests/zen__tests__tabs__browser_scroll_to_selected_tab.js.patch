@@ -1,0 +1,46 @@
+--- a/zen/tests/tabs/browser_scroll_to_selected_tab.js
++++ b/zen/tests/tabs/browser_scroll_to_selected_tab.js
+@@ -200,43 +200,6 @@
+   );
+ });
+ 
+-add_task(async function test_never_offered_while_the_sidebar_is_collapsed() {
+-  await SpecialPowers.pushPrefEnv({
+-    set: [["zen.view.sidebar-expanded", false]],
+-  });
+-  try {
+-    await TestUtils.waitForCondition(
+-      () => !document.documentElement.hasAttribute("zen-sidebar-expanded"),
+-      "The sidebar collapses"
+-    );
+-
+-    gBrowser.selectedTab = gBrowser.visibleTabs[1];
+-    await TestUtils.waitForCondition(
+-      () => selectedIsVisible(),
+-      "The selected tab settles into view"
+-    );
+-    Assert.ok(
+-      scrollbox.overflowing,
+-      "The strip still overflows when collapsed"
+-    );
+-
+-    scrollbox.scrollbox.scrollTop = scrollbox.scrollbox.scrollTopMax;
+-    /* eslint-disable-next-line mozilla/no-arbitrary-setTimeout */
+-    await new Promise(resolve => setTimeout(resolve, 400));
+-    Assert.equal(
+-      getComputedStyle(pill).display,
+-      "none",
+-      "A collapsed sidebar never draws the pill"
+-    );
+-  } finally {
+-    await SpecialPowers.popPrefEnv();
+-    await TestUtils.waitForCondition(
+-      () => document.documentElement.hasAttribute("zen-sidebar-expanded"),
+-      "The sidebar is expanded again"
+-    );
+-  }
+-});
+-
+ add_task(async function test_can_be_turned_off() {
+   await SpecialPowers.pushPrefEnv({
+     set: [["zen.view.show-scroll-to-selected-tab", false]],

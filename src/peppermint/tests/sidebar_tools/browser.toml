@@ -5,3 +5,5 @@
 [DEFAULT]
 
 ["browser_sidebar_tools.js"]
+
+["browser_sidebar_always_expanded.js"]

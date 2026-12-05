@@ -682,3 +682,8 @@ peppermint-shortcut-tabs-on-right = Toggle Tabs on the Right
 # peppermint: keep-translations zen-vertical-tabs-title
 # peppermint: keep-translations zen-vertical-tabs-header
 # peppermint: keep-translations pane-zen-CKS-title
+
+# The sidebar is always expanded: no Collapsed Sidebar layout, and no shortcut
+# to change its width.
+# peppermint: remove zen-layout-collapsed-toolbar
+# peppermint: remove zen-sidebar-shortcut-toggle

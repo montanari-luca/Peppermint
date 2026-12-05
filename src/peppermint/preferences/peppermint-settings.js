@@ -7,7 +7,6 @@
 // instead of Zen's zen-settings.js, which Zen now keeps for its own settings
 // window and Mods marketplace.
 
-const kZenExtendedSidebar = "zen.view.sidebar-expanded";
 const kZenSingleToolbar = "zen.view.use-single-toolbar";
 
 /**
@@ -47,13 +46,9 @@ var gZenLooksAndFeel = {
       return;
     }
     this.__hasInitialized = true;
-    for (const pref of [kZenExtendedSidebar, kZenSingleToolbar]) {
-      Services.prefs.addObserver(pref, this);
-    }
+    Services.prefs.addObserver(kZenSingleToolbar, this);
     window.addEventListener("unload", () => {
-      for (const pref of [kZenExtendedSidebar, kZenSingleToolbar]) {
-        Services.prefs.removeObserver(pref, this);
-      }
+      Services.prefs.removeObserver(kZenSingleToolbar, this);
     });
     this.applySidebarLayout();
     this._initializeNotepadShortcut();
@@ -104,24 +99,14 @@ var gZenLooksAndFeel = {
   },
 
   applySidebarLayout() {
+    // The sidebar is always expanded (zen.view.sidebar-expanded is locked),
+    // so the layout is one toolbar or two.
     const isSingleToolbar = Services.prefs.getBoolPref(kZenSingleToolbar);
-    const isExtendedSidebar = Services.prefs.getBoolPref(kZenExtendedSidebar);
     for (const layout of document.getElementById("zenLayoutList").children) {
-      layout.classList.remove("selected");
-      if (layout.getAttribute("layout") == "single" && isSingleToolbar) {
-        layout.classList.add("selected");
-      } else if (
-        layout.getAttribute("layout") == "multiple" &&
-        !isSingleToolbar &&
-        isExtendedSidebar
-      ) {
-        layout.classList.add("selected");
-      } else if (
-        layout.getAttribute("layout") == "collapsed" &&
-        !isExtendedSidebar
-      ) {
-        layout.classList.add("selected");
-      }
+      layout.classList.toggle(
+        "selected",
+        (layout.getAttribute("layout") == "single") == isSingleToolbar
+      );
     }
     if (this.__hasInitializedLayout) {
       return;
@@ -139,10 +124,6 @@ var gZenLooksAndFeel = {
 
         layout.classList.add("selected");
 
-        Services.prefs.setBoolPref(
-          kZenExtendedSidebar,
-          layout.getAttribute("layout") != "collapsed"
-        );
         Services.prefs.setBoolPref(
           kZenSingleToolbar,
           layout.getAttribute("layout") == "single"
@@ -922,7 +903,7 @@ Preferences.addAll([
   {
     id: "zen.tabs.select-recently-used-on-close",
     type: "bool",
-    default: false,
+    default: true,
   },
   {
     id: "peppermint.tabs.confirm-close-button",
@@ -947,7 +928,7 @@ Preferences.addAll([
   {
     id: "zen.cookie-consent.enabled",
     type: "bool",
-    default: true,
+    default: false,
   },
   {
     id: "zen.homepage.mode",

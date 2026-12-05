@@ -1,6 +1,14 @@
 --- a/browser/base/content/zen-commands.inc.xhtml
 +++ b/browser/base/content/zen-commands.inc.xhtml
-@@ -71,10 +71,7 @@
+@@ -56,7 +56,6 @@
+   <command id="cmd_zenPinnedTabReset" />
+   <command id="cmd_zenPinnedTabResetNoTab" />
+ 
+-  <command id="cmd_zenToggleSidebar" />
+ 
+   <command id="cmd_zenCopyCurrentURL" />
+   <command id="cmd_zenCopyCurrentURLMarkdown" />
+@@ -71,10 +70,7 @@
    <command id="cmd_zenCloseUnpinnedTabs" />
  
    <command id="cmd_zenNewNavigatorUnsynced" />

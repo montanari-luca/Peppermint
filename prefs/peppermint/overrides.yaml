@@ -54,6 +54,11 @@
 
 # --- zen/view.yaml
 
+# The sidebar is always expanded: Peppermint has no collapsed sidebar.
+- name: zen.view.sidebar-expanded
+  value: true
+  locked: true
+
 - name: zen.widget.mac.mono-window-controls
   value: false
   condition: "defined(XP_MACOSX)"

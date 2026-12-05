@@ -1,6 +1,11 @@
 --- a/zen/kbs/ZenKeyboardShortcuts.sys.mjs
 +++ b/zen/kbs/ZenKeyboardShortcuts.sys.mjs
-@@ -148,6 +148,10 @@
+@@ -143,11 +143,14 @@
+         "zen-compact-mode-show-sidebar",
+         "zen-compact-mode-shortcut-show-sidebar",
+       ],
+-      ["zen-toggle-sidebar", "zen-sidebar-shortcut-toggle"],
+       ["zen-library-toggle", "zen-library-shortcut-toggle"],
      ],
    },
  ];
