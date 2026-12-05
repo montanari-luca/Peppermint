@@ -29,6 +29,7 @@ DIRS += [
     "share-file",
     "shortcut-sheet",
     "shortcut-tooltips",
+    "sidebar-tools",
     "site-privacy",
     "split-keys",
     "startup-doctor",

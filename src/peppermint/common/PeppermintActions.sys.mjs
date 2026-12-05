@@ -131,7 +131,7 @@ const ACTIONS = [
   action(
     "open-notepad",
     "zen-action-open-notepad",
-    "chrome://browser/skin/zen-icons/tab.svg",
+    "chrome://browser/skin/zen-icons/note.svg",
     window => {
       window.openTrustedLinkIn(lazy.noteURL(crypto.randomUUID()), "tab");
     }
@@ -139,7 +139,7 @@ const ACTIONS = [
   action(
     "note-about-page",
     "zen-action-note-about-page",
-    "chrome://browser/skin/zen-icons/tab.svg",
+    "chrome://browser/skin/zen-icons/note.svg",
     window =>
       openNoteAboutPage(window).catch(error =>
         console.error("Note about this page failed", error)

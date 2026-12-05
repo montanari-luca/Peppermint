@@ -30,3 +30,58 @@
     transition-duration: 0s;
   }
 }
+
+/* The tools row under the foot bar (Ghost Mode, Underpowered Mode, Mint
+ * Note), laid out like the foot bar above it. */
+#peppermint-sidebar-tools {
+  display: flex;
+  position: relative;
+  width: 100%;
+  background: transparent;
+  gap: var(--zen-space-4);
+  align-items: center;
+  justify-content: space-between;
+  padding-top: var(--zen-space-2);
+
+  & > toolbarbutton {
+    padding: 0 !important;
+  }
+
+  :root[zen-right-side="true"] & {
+    flex-direction: row-reverse;
+  }
+
+  /* No clicks while a swipe moves between spaces, like the foot bar. */
+  #zen-sidebar-foot-buttons[swipe-gesture] ~ & {
+    pointer-events: none;
+  }
+
+  /* Every button moved away: no empty row, except while customizing so one
+   * can be dropped back. */
+  :root:not([customizing]) &:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+}
+
+@media (-moz-platform: macos) {
+  #peppermint-sidebar-tools {
+    --zen-toolbar-button-size: 18px;
+  }
+}
+
+#peppermint-mint-note-button {
+  list-style-image: url("chrome://browser/skin/zen-icons/note.svg");
+
+  & > .toolbarbutton-icon {
+    transition: scale 0.15s ease;
+    scale: 1;
+  }
+
+  &:hover > .toolbarbutton-icon {
+    scale: 1.14;
+  }
+
+  &:active > .toolbarbutton-icon {
+    scale: 1.06;
+  }
+}

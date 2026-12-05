@@ -1,14 +1,15 @@
 --- a/browser/themes/shared/zen-icons/jar.inc.mn
 +++ b/browser/themes/shared/zen-icons/jar.inc.mn
-@@ -484,6 +484,7 @@
+@@ -484,6 +484,8 @@
  *  skin/classic/browser/zen-icons/xr.svg                      (../shared/zen-icons/nucleo/xr.svg) 
  *  skin/classic/browser/zen-icons/zoom-out.svg                      (../shared/zen-icons/nucleo/zoom-out.svg) 
  #endif
 +*  skin/classic/browser/zen-icons/battery-low.svg                      (../shared/zen-icons/common/battery-low.svg) 
++*  skin/classic/browser/zen-icons/note.svg                      (../shared/zen-icons/common/note.svg) 
  *  skin/classic/browser/zen-icons/blank.svg                      (../shared/zen-icons/common/blank.svg) 
  *  skin/classic/browser/zen-icons/urlbar-arrow.svg                      (../shared/zen-icons/common/urlbar-arrow.svg) 
  *  skin/classic/browser/zen-icons/selectable/airplane.svg          (../shared/zen-icons/common/selectable/airplane.svg) 
-@@ -580,6 +581,7 @@
+@@ -580,6 +582,7 @@
  *  skin/classic/browser/zen-icons/library/library-space-routing-sprite.svg          (../shared/zen-icons/common/library/library-space-routing-sprite.svg) 
  *  skin/classic/browser/zen-icons/library/library-spaces-sprite.svg          (../shared/zen-icons/common/library/library-spaces-sprite.svg) 
  *  skin/classic/browser/zen-icons/library/library-sprite.svg          (../shared/zen-icons/common/library/library-sprite.svg) 

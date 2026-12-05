@@ -34,6 +34,7 @@ BROWSER_CHROME_MANIFESTS += [
     "share_file/browser.toml",
     "shortcut_sheet/browser.toml",
     "shortcut_tooltips/browser.toml",
+    "sidebar_tools/browser.toml",
     "site_privacy/browser.toml",
     "split_keys/browser.toml",
     "startup/browser.toml",

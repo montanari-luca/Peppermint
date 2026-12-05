@@ -32,7 +32,7 @@ const DIRECTORY = [
   {
     page: "note",
     l10nId: "peppermint-mint-page-note",
-    icon: "chrome://browser/skin/zen-icons/tab.svg",
+    icon: "chrome://browser/skin/zen-icons/note.svg",
     keywords: ["note", "notepad"],
   },
   {

@@ -161,3 +161,10 @@ peppermint-tab-split-button =
 
 # Copy URL button, gone from the URL bar.
 # peppermint: remove zen-urlbar-copy-url-button
+
+# The sidebar's second bottom row (Ghost Mode, Underpowered Mode, Mint Note).
+peppermint-sidebar-tools =
+    .aria-label = Sidebar tools
+peppermint-mint-note-button =
+    .label = Mint Note
+    .tooltiptext = Write a new note

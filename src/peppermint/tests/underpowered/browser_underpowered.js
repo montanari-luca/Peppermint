@@ -24,7 +24,7 @@ const ZEN_EFFECT_PREFS = [
     ? ["zen.widget.macos.window-vibrancy"]
     : []),
 ];
-const FOOT_BUTTONS = "zen-sidebar-foot-buttons";
+const TOOLS_ROW = "peppermint-sidebar-tools";
 
 function button() {
   return document.getElementById("zen-underpowered-button");
@@ -70,9 +70,9 @@ add_task(async function test_button_sits_after_ghost_mode() {
   const placement = CustomizableUI.getPlacementOfWidget(
     "zen-underpowered-button"
   );
-  is(placement?.area, FOOT_BUTTONS, "The button is in the sidebar foot");
+  is(placement?.area, TOOLS_ROW, "The button is in the sidebar tools row");
   const ghost = CustomizableUI.getPlacementOfWidget("zen-ghost-mode-button");
-  if (ghost?.area === FOOT_BUTTONS) {
+  if (ghost?.area === TOOLS_ROW) {
     is(
       placement.position,
       ghost.position + 1,

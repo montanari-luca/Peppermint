@@ -1,0 +1,20 @@
+--- a/browser/base/content/zen-sidebar-icons.inc.xhtml
++++ b/browser/base/content/zen-sidebar-icons.inc.xhtml
+@@ -11,7 +11,17 @@
+   skipintoolbarset="true"
+   context="toolbar-context-menu"
+   mode="icons">
+   <toolbarbutton removable="true" class="chromeclass-toolbar-additional toolbarbutton-1 zen-sidebar-action-button" id="zen-expand-sidebar-button" command="cmd_zenToggleSidebar" data-l10n-id="sidebar-zen-expand"></toolbarbutton>
+   <zen-workspace-icons id="zen-workspaces-button" overflows="false" removable="false"></zen-workspace-icons>
+   <toolbarbutton removable="true" class="chromeclass-toolbar-additional toolbarbutton-1 zen-sidebar-action-button" id="zen-create-new-button" context="zenCreateNewPopup" data-l10n-id="sidebar-zen-create-new"></toolbarbutton>
+ </toolbar>
++<toolbar brighttext="true"
++  id="peppermint-sidebar-tools"
++  fullscreentoolbar="true"
++  class="browser-toolbar customization-target"
++  data-l10n-id="peppermint-sidebar-tools"
++  customizable="true"
++  skipintoolbarset="true"
++  context="toolbar-context-menu"
++  mode="icons">
++</toolbar>

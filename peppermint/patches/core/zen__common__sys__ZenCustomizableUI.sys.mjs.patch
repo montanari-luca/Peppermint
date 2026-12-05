@@ -1,6 +1,6 @@
 --- a/zen/common/sys/ZenCustomizableUI.sys.mjs
 +++ b/zen/common/sys/ZenCustomizableUI.sys.mjs
-@@ -6,9 +6,12 @@
+@@ -6,9 +6,14 @@
  
  const lazy = {};
  ChromeUtils.defineESModuleGetters(lazy, {
@@ -8,25 +8,29 @@
    ZenKeyboardShortcuts:
      "resource:///modules/zen/kbs/ZenKeyboardShortcuts.sys.mjs",
    ZenLibraryWidget: "moz-src:///zen/library/ZenLibraryWidget.sys.mjs",
++  PeppermintSidebarTools:
++    "moz-src:///peppermint/sidebar-tools/PeppermintSidebarTools.sys.mjs",
 +  ZenUnderpoweredWidget:
 +    "moz-src:///peppermint/underpowered/ZenUnderpoweredWidget.sys.mjs",
  });
  
  const kCollapseSidebarWidth = 60;
-@@ -23,12 +26,16 @@
-     Services.prefs.getBoolPref("zen.library.enabled")
-       ? "zen-library-button"
-       : "downloads-button",
-+    "zen-ghost-mode-button",
-+    "zen-underpowered-button",
-     "zen-workspaces-button",
-     "zen-create-new-button",
-   ];
+@@ -29,6 +34,11 @@
  
    startup(CustomizableUIInternal) {
      CustomizableUIInternal.createBuiltinWidget(lazy.ZenLibraryWidget);
 +    CustomizableUIInternal.createBuiltinWidget(lazy.ZenGhostModeWidget);
 +    CustomizableUIInternal.createBuiltinWidget(lazy.ZenUnderpoweredWidget);
++    CustomizableUIInternal.createBuiltinWidget(
++      lazy.PeppermintSidebarTools.MintNoteWidget
++    );
      CustomizableUIInternal.registerArea(
        "zen-sidebar-top-buttons",
        {
+@@ -356,5 +366,6 @@
+     window.CustomizableUI.registerToolbarNode(
+       window.document.getElementById("zen-sidebar-foot-buttons")
+     );
++    lazy.PeppermintSidebarTools.registerToolsRow(window);
+   }
+ })();
