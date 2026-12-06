@@ -184,6 +184,12 @@ add_task(async function test_island_made_elsewhere_dissolves_with_one_tab() {
 
 async function openTabMenu(tab) {
   const menu = document.getElementById("tabContextMenu");
+  // Tabs still slide into place after an island forms or a tab closes.
+  await TestUtils.waitForCondition(() => {
+    const { x, y, width, height } = tab.getBoundingClientRect();
+    const hit = document.elementFromPoint(x + width / 2, y + height / 2);
+    return hit?.closest("tab") == tab;
+  }, "the tab is under the pointer");
   const shown = BrowserTestUtils.waitForEvent(menu, "popupshown");
   EventUtils.synthesizeMouseAtCenter(tab, { type: "contextmenu" });
   await shown;

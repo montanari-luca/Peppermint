@@ -127,11 +127,16 @@ add_task(async function test_web_pages_cannot_open_mint_pages() {
 add_task(async function test_address_bar_suggests_mint_pages() {
   registerMintPagesProvider();
   const suggested = async value => {
-    await UrlbarTestUtils.promiseAutocompleteResultPopup({ window, value });
+    await UrlbarTestUtils.promiseAutocompleteResultPopup({
+      window,
+      waitForFocus,
+      value,
+    });
     const urls = [];
     for (let i = 0; i < UrlbarTestUtils.getResultCount(window); i++) {
       const { result } = await UrlbarTestUtils.getDetailsOfResultAt(window, i);
-      if (result.payload.url?.startsWith("mint:")) {
+      // History and the heuristic result also hold visited mint:// pages.
+      if (result.providerName == "PeppermintUrlbarProviderMintPages") {
         urls.push(result.payload.url);
       }
     }

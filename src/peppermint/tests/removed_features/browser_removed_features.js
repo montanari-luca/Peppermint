@@ -24,7 +24,7 @@ function findElement(id) {
     return true;
   }
   return [...document.querySelectorAll("template")].some(template =>
-    template.content.querySelector(`#${CSS.escape(id)}`)
+    template.content?.querySelector(`#${CSS.escape(id)}`)
   );
 }
 
@@ -40,14 +40,44 @@ function isActorRegistered(name) {
   return false;
 }
 
+// Loading a missing chrome, resource or moz-src address crashes the browser
+// in automation, so each address is resolved to its file, which must be
+// absent.
+function isShipped(url) {
+  let file;
+  try {
+    const uri = Services.io.newURI(url);
+    file = uri.schemeIs("chrome")
+      ? Cc["@mozilla.org/chrome/chrome-registry;1"]
+          .getService(Ci.nsIChromeRegistry)
+          .convertChromeURL(uri)
+      : Services.io.newURI(
+          Services.io
+            .getProtocolHandler(uri.scheme)
+            .QueryInterface(Ci.nsISubstitutingProtocolHandler)
+            .resolveURI(uri)
+        );
+  } catch {
+    return false;
+  }
+  try {
+    NetUtil.newChannel({ uri: file, loadUsingSystemPrincipal: true })
+      .open()
+      .close();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 add_task(async function test_modules_are_not_shipped() {
+  ok(
+    isShipped("resource:///modules/ZenCustomizableUI.sys.mjs"),
+    "a shipped module is found"
+  );
   for (const [id, feature] of features()) {
     for (const url of feature.modules) {
-      Assert.throws(
-        () => ChromeUtils.importESModule(url),
-        /./,
-        `${id}: ${url} is not in the build`
-      );
+      ok(!isShipped(url), `${id}: ${url} is not in the build`);
     }
   }
 });

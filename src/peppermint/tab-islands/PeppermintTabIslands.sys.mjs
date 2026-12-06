@@ -250,7 +250,7 @@ class TabIslandsWindow {
    * selected tabs can form an island, and Ungroup Island and Close Island when
    * the menu is opened on a tab of an island.
    *
-   * @param menu
+   * @param {XULPopupElement} menu
    */
   #updateTabMenu(menu) {
     const anchor = this.#win.document.getElementById("context_zenSplitTabs");
