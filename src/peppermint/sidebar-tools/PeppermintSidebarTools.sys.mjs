@@ -101,3 +101,5 @@ export function registerToolsRow(window) {
     window.document.getElementById(TOOLS_AREA)
   );
 }
+
+export const PeppermintSidebarTools = { MintNoteWidget, registerToolsRow };
