@@ -127,7 +127,7 @@ export const MintPages = {
   },
 
   /**
-   * @param uri
+   * @param {nsIURI|string} uri
    * @returns {boolean} Whether the address is a privileged Peppermint page
    */
   isChromePage(uri) {
@@ -135,7 +135,7 @@ export const MintPages = {
   },
 
   /**
-   * @param uri
+   * @param {nsIURI|string} uri
    * @returns {boolean} Whether the address is mint://homepage
    */
   isHomepage(uri) {
@@ -175,7 +175,14 @@ export const MintPages = {
    * @param {Window} win
    */
   watchWindow(win) {
-    if (watched.has(win) || !win.gBrowser) {
+    if (watched.has(win) || win.closed) {
+      return;
+    }
+    // The first paint comes before DOMContentLoaded makes gBrowser.
+    if (!win.gBrowser) {
+      const retry = () => this.watchWindow(win);
+      win.addEventListener("DOMContentLoaded", retry, { once: true });
+      win.delayedStartupPromise?.then(retry);
       return;
     }
     watched.add(win);
