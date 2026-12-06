@@ -1,6 +1,14 @@
 --- a/zen/tests/ui/browser.toml
 +++ b/zen/tests/ui/browser.toml
-@@ -20,3 +20,5 @@
+@@ -16,6 +16,7 @@
+ ]
+ 
+ ["browser_browser_toolbar.js"]
++disabled = "Local Developer Mode is Twilight-only (zen.developer-mode.enabled is @IS_TWILIGHT@); release builds never show the toolbar"
+ 
+ ["browser_tab_loading_indicator.js"]
+ 
+@@ -24,3 +25,5 @@
  ["browser_toasts.js"]
  
  ["browser_zen_commands.js"]

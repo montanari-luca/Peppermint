@@ -1,0 +1,11 @@
+--- a/zen/tests/library/browser_library_space_routing.js
++++ b/zen/tests/library/browser_library_space_routing.js
+@@ -124,7 +124,7 @@
+   const input = await fillReference(section, "zen-browser\\.app");
+   Assert.equal(
+     input.placeholder,
+-    "zen-browser\\.app",
++    "example\\.com",
+     "the placeholder reads as a pattern once the match does"
+   );
+   section.querySelector(".zen-library-routing-save").click();

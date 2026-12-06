@@ -1,0 +1,13 @@
+--- a/zen/tests/library/browser_library_rapid_toggle.js
++++ b/zen/tests/library/browser_library_rapid_toggle.js
+@@ -131,7 +131,9 @@
+     await waitSettled(`swipe round ${round} (${actions} actions) settles`);
+ 
+     const wasOpen = Library.isLibraryOpen;
+-    Library.toggle("history");
++    // Peppermint opens a swiped library on the default section, so the press
++    // is on the section that shows.
++    Library.toggle(library().activeTab);
+     await waitSettled(`swipe round ${round} toggles after settling`);
+     is(
+       Library.isLibraryOpen,

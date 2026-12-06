@@ -11,8 +11,8 @@
  *       src/peppermint/tests/moz.build, or the list names one that is gone.
  *       Needs no build.
  *   node peppermint/scripts/ci-tests.mjs [suite ...] [--zen] [--logs <dir>]
- *       Runs `npm test -- <suite> --headless` for every listed suite (or the
- *       ones given), writes each log to <dir> (default test-logs/), and a table
+ *       Runs `npm test -- <owner>/<suite> --headless` for every listed suite
+ *       (or the ones given, as <suite> or <owner>/<suite>), writes each log to <dir> (default test-logs/), and a table
  *       to $GITHUB_STEP_SUMMARY. Exits 1 when any Peppermint suite fails.
  *       --zen also runs Zen's suites, whose failures are reported but do not
  *       fail the run.
@@ -76,9 +76,9 @@ export function checkSuites(dir = TESTS_DIR) {
 export function failuresIn(log, limit = 5) {
   const lines = log
     .split("\n")
-    .filter(line => /TEST-UNEXPECTED-|PROCESS-CRASH|Assertion failure/.test(line))
+    .filter(line => /TEST-UNEXPECTED-|PROCESS-CRASH|Assertion failure|^\s*FAIL /.test(line))
     .map(line =>
-      line.replace(/^.*?(TEST-UNEXPECTED-|PROCESS-CRASH|Assertion failure)/, "$1").trim()
+      line.replace(/^.*?(TEST-UNEXPECTED-|PROCESS-CRASH|Assertion failure|FAIL )/, "$1").trim()
     );
   return [...new Set(lines)].slice(0, limit);
 }
@@ -127,7 +127,7 @@ function runSuite(suite, logsDir) {
   const fd = fs.openSync(logFile, "w");
   const started = Date.now();
   return new Promise(resolve => {
-    const child = spawn("npm", ["test", "--", suite.dir, "--headless"], {
+    const child = spawn("npm", ["test", "--", `${suite.owner}/${suite.dir}`, "--headless"], {
       cwd: root,
       stdio: ["ignore", fd, fd],
     });
@@ -209,8 +209,9 @@ async function main(argv) {
     );
   }
   if (wanted.length) {
-    suites = suites.filter(s => wanted.includes(s.dir));
-    const unknown = wanted.filter(w => !suites.some(s => s.dir === w));
+    const named = (s, w) => w === s.dir || w === `${s.owner}/${s.dir}`;
+    suites = suites.filter(s => wanted.some(w => named(s, w)));
+    const unknown = wanted.filter(w => !suites.some(s => named(s, w)));
     if (unknown.length) {
       console.error(`ci-tests: unknown suite(s): ${unknown.join(", ")}`);
       return 2;

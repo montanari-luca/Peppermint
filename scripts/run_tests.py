@@ -79,6 +79,10 @@ def main():
     test_paths = [str(p) for p in test_dirs]
     run_mach_with_paths(test_paths)
   else:
+    # "zen/<suite>" or "peppermint/<suite>" names the owner when both have one.
+    owner, _, suite = path.partition("/")
+    if owner in ("zen", "peppermint") and suite:
+      run_mach_with_paths([f"{owner}/tests/{suite}"])
     if (PEPPERMINT_TESTS / path).is_dir():
       run_mach_with_paths([f"peppermint/tests/{path}"])
     run_mach_with_paths([f"zen/tests/{path}"])

@@ -59,6 +59,16 @@ test("unexpected results and crashes are picked out of a log", () => {
   assert.deepEqual(failuresIn("TEST-PASS | ok"), []);
 });
 
+test("failures in mach's own log format are picked out too", () => {
+  const log = [
+    " 0:26.01 TEST_END: Test FAIL, expected PASS. Subtests passed 2/4. Unexpected 2",
+    "FAIL test_a - Collapsing hides the tabs - 120 < 120",
+    "Error Summary",
+    "  FAIL test_a - Collapsing hides the tabs - 120 < 120",
+  ].join("\n");
+  assert.deepEqual(failuresIn(log), ["FAIL test_a - Collapsing hides the tabs - 120 < 120"]);
+});
+
 test("a process tree is read parents first", () => {
   const ps = ["1 0", "10 1", "11 10", "12 10", "13 11", "20 1", "  30   12  "].join("\n");
   assert.deepEqual(processTree(10, ps), [10, 11, 12, 13, 30]);
