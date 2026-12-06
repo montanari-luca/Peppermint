@@ -434,6 +434,6 @@ export const PeppermintReader = {
    * @param {XULBrowserElement} browser
    */
   onNoReadableText(browser) {
-    toast(browser?.ownerGlobal, "peppermint-reader-no-text-toast");
+    toast(browser?.documentGlobal, "peppermint-reader-no-text-toast");
   },
 };

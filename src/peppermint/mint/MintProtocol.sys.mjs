@@ -15,9 +15,9 @@ ChromeUtils.defineESModuleGetters(lazy, {
  * page: the chrome document with the system principal, under the mint:
  * address (no LOAD_REPLACE, so the address bar and history keep it).
  *
- * @param uri
- * @param chromeURL
- * @param loadInfo
+ * @param {nsIURI} uri
+ * @param {string} chromeURL
+ * @param {nsILoadInfo} loadInfo
  */
 function pageChannel(uri, chromeURL, loadInfo) {
   const channel = Services.io.newChannelFromURIWithLoadInfo(
@@ -34,14 +34,14 @@ function pageChannel(uri, chromeURL, loadInfo) {
  * mint://homepage selects the empty tab, which shows the homepage, and
  * closes the tab it was opened in when that tab has nothing else to show.
  *
- * @param loadInfo
+ * @param {nsILoadInfo} loadInfo
  */
 function showHomepage(loadInfo) {
   if (loadInfo.externalContentPolicyType != Ci.nsIContentPolicy.TYPE_DOCUMENT) {
     return;
   }
   const browser = loadInfo.browsingContext?.top?.embedderElement;
-  const win = browser?.ownerGlobal;
+  const win = browser?.documentGlobal;
   const tab = win?.gBrowser?.getTabForBrowser(browser);
   if (!tab || !win.gZenWorkspaces) {
     return;

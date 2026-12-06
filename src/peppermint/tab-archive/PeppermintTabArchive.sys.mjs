@@ -418,7 +418,7 @@ function wakeDueTabs() {
     for (const record of due) {
       const tab = await restoreRecord(record.id, null, { select: false });
       if (tab) {
-        showToast(tab.ownerGlobal, "peppermint-snooze-woke", {
+        showToast(tab.documentGlobal, "peppermint-snooze-woke", {
           title: record.title,
         });
       }

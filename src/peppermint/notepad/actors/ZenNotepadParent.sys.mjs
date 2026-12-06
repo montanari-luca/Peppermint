@@ -78,7 +78,7 @@ function localizedStrings() {
 
 function exportBrowsingContext(actor) {
   const embedder = actor.browsingContext?.top?.embedderElement;
-  return embedder?.ownerGlobal?.browsingContext || actor.browsingContext;
+  return embedder?.documentGlobal?.browsingContext || actor.browsingContext;
 }
 
 function exportMarkdown(browsingContext, markdown, fileName) {
@@ -224,7 +224,7 @@ export class ZenNotepadParent extends JSWindowActorParent {
   #syncTabIcon() {
     try {
       const browser = this.browsingContext?.top?.embedderElement;
-      const win = browser?.ownerGlobal;
+      const win = browser?.documentGlobal;
       if (!browser || !win?.gBrowser) {
         return;
       }
