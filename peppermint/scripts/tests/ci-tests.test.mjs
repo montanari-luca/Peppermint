@@ -3,13 +3,20 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { spawn } from "node:child_process";
-import { once } from "node:events";
-import { checkSuites, failuresIn, killTree, listedSuites, processTree } from "../ci-tests.mjs";
+import {
+  checkSuites,
+  failuresIn,
+  killTree,
+  listedSuites,
+  processTree,
+  zenSuites,
+} from "../ci-tests.mjs";
 
 test("every Peppermint suite is registered", () => {
   assert.deepEqual(checkSuites(), []);
@@ -106,4 +113,25 @@ test("a timed-out suite takes processes in other groups down with it", {
     await new Promise(resolve => setTimeout(resolve, 100));
   }
   assert.equal(alive(), false, "the process in its own group is gone");
+});
+
+test("only the Zen suites the build registers run", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pm-zen-suites-"));
+  for (const name of ["tabs", "removed", "mochitests"]) {
+    fs.mkdirSync(path.join(dir, name));
+  }
+  const mozBuild = path.join(dir, "moz.build");
+  fs.writeFileSync(
+    mozBuild,
+    'BROWSER_CHROME_MANIFESTS += [\n    "tabs/browser.toml",\n]\nMOCHITEST_MANIFESTS += ["mochitests/a/mochitest.toml"]\n'
+  );
+  assert.deepEqual(
+    zenSuites(mozBuild, dir).map(suite => suite.dir),
+    ["tabs"]
+  );
+  assert.deepEqual(
+    zenSuites(path.join(dir, "absent.build"), dir).map(suite => suite.dir).sort(),
+    ["removed", "tabs"]
+  );
+  fs.rmSync(dir, { recursive: true });
 });

@@ -26,6 +26,8 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const TESTS_DIR = path.join(root, "src/peppermint/tests");
 const ZEN_TESTS_DIR = path.join(root, "src/zen/tests");
+// The build's copy, with overlays: suites of removed features are not in it.
+const ZEN_BUILT_TESTS = path.join(root, "engine/zen/tests/moz.build");
 const MANIFESTS = ["browser.toml", "xpcshell.toml", "mochitest.toml"];
 // A hung suite must not eat the whole job.
 const SUITE_TIMEOUT_MS = 45 * 60 * 1000;
@@ -37,6 +39,19 @@ export function listedSuites(mozBuildText) {
     suites.push({ dir: match[1], manifest: `${match[2]}.toml` });
   }
   return suites;
+}
+
+/** Zen's suites that the build registers, or every Zen suite directory. */
+export function zenSuites(mozBuildFile = ZEN_BUILT_TESTS, dir = ZEN_TESTS_DIR) {
+  const dirs = fs.existsSync(mozBuildFile)
+    ? listedSuites(fs.readFileSync(mozBuildFile, "utf8")).map(suite => suite.dir)
+    : fs
+        .readdirSync(dir, { withFileTypes: true })
+        .filter(entry => entry.isDirectory())
+        .map(entry => entry.name);
+  return [...new Set(dirs)]
+    .filter(name => !name.startsWith("mochitests"))
+    .map(name => ({ dir: name, manifest: "", owner: "zen" }));
 }
 
 /** The directories under `dir` that hold a test manifest. */
@@ -201,12 +216,7 @@ async function main(argv) {
 
   let suites = suiteDirs(TESTS_DIR).map(s => ({ ...s, owner: "peppermint" }));
   if (withZen && fs.existsSync(ZEN_TESTS_DIR)) {
-    suites.push(
-      ...fs
-        .readdirSync(ZEN_TESTS_DIR, { withFileTypes: true })
-        .filter(entry => entry.isDirectory() && entry.name !== "mochitests")
-        .map(entry => ({ dir: entry.name, manifest: "", owner: "zen" }))
-    );
+    suites.push(...zenSuites());
   }
   if (wanted.length) {
     const named = (s, w) => w === s.dir || w === `${s.owner}/${s.dir}`;
