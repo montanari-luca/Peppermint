@@ -58,6 +58,11 @@ add_task(async function test_list_find_and_delete() {
   const plainId = crypto.randomUUID();
   const pageId = crypto.randomUUID();
   await saveNote(plainId, "# Plain note\n\nSome body");
+  // The list orders by modification time, which two quick saves can share.
+  await IOUtils.setModificationTime(
+    PathUtils.join(notesDirectory(), `${plainId}.note`),
+    Date.now() - 60 * 1000
+  );
   await saveNote(pageId, "# About a page\n\nBody", null, { url: PAGE });
 
   let changes = 0;

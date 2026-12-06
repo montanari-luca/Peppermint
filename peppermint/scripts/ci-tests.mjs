@@ -18,7 +18,7 @@
  *       fail the run.
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,29 +88,77 @@ function formatDuration(ms) {
   return seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
 }
 
+/** `root` and every process under it, parents first, from `ps -A -o pid=,ppid=`. */
+export function processTree(root, psOutput) {
+  const children = new Map();
+  for (const line of psOutput.split("\n")) {
+    const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+    if (pid && ppid) {
+      children.set(ppid, [...(children.get(ppid) ?? []), pid]);
+    }
+  }
+  const tree = [];
+  const queue = [root];
+  while (queue.length) {
+    const pid = queue.shift();
+    tree.push(pid);
+    queue.push(...(children.get(pid) ?? []));
+  }
+  return tree;
+}
+
+// mozprocess starts the browser in a process group of its own, so killing npm
+// (or its group) would leave the browser and the harness running.
+export function killTree(pid) {
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"]);
+    return;
+  }
+  const ps = spawnSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" });
+  for (const target of processTree(pid, ps.stdout ?? "")) {
+    try {
+      process.kill(target, "SIGKILL");
+    } catch {}
+  }
+}
+
 function runSuite(suite, logsDir) {
   const logFile = path.join(logsDir, `${suite.owner}-${suite.dir}.log`);
   const fd = fs.openSync(logFile, "w");
   const started = Date.now();
-  const result = spawnSync("npm", ["test", "--", suite.dir, "--headless"], {
-    cwd: root,
-    stdio: ["ignore", fd, fd],
-    timeout: SUITE_TIMEOUT_MS,
+  return new Promise(resolve => {
+    const child = spawn("npm", ["test", "--", suite.dir, "--headless"], {
+      cwd: root,
+      stdio: ["ignore", fd, fd],
+    });
+    let timedOut = false;
+    let spawnError = null;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killTree(child.pid);
+    }, SUITE_TIMEOUT_MS);
+    child.on("error", error => {
+      spawnError = error;
+    });
+    child.on("close", status => {
+      clearTimeout(timer);
+      fs.closeSync(fd);
+      const log = fs.readFileSync(logFile, "utf8");
+      // mach can exit 0 after a crash or an unexpected result, so the log counts too.
+      const failures = failuresIn(log);
+      if (spawnError) {
+        failures.unshift(`could not start: ${spawnError.message}`);
+      }
+      resolve({
+        ...suite,
+        ok: !timedOut && status === 0 && !failures.length,
+        timedOut,
+        failures: timedOut ? [`timed out after ${formatDuration(SUITE_TIMEOUT_MS)}`] : failures,
+        duration: Date.now() - started,
+        logFile,
+      });
+    });
   });
-  fs.closeSync(fd);
-  const log = fs.readFileSync(logFile, "utf8");
-  const timedOut = result.error?.code === "ETIMEDOUT";
-  // mach can exit 0 after a crash or an unexpected result, so the log counts too.
-  const failures = failuresIn(log);
-  const ok = !timedOut && result.status === 0 && !failures.length;
-  return {
-    ...suite,
-    ok,
-    timedOut,
-    failures: timedOut ? [`timed out after ${formatDuration(SUITE_TIMEOUT_MS)}`] : failures,
-    duration: Date.now() - started,
-    logFile,
-  };
 }
 
 function summary(results) {
@@ -130,7 +178,7 @@ function summary(results) {
   ].join("\n");
 }
 
-function main(argv) {
+async function main(argv) {
   const args = argv.slice();
   if (args.includes("--check")) {
     const problems = checkSuites();
@@ -176,7 +224,7 @@ function main(argv) {
   const results = [];
   for (const suite of suites) {
     console.log(`::group::${suite.owner}/${suite.dir}`);
-    const result = runSuite(suite, logsDir);
+    const result = await runSuite(suite, logsDir);
     console.log(
       `${result.ok ? "PASS" : "FAIL"} ${suite.owner}/${suite.dir} (${formatDuration(result.duration)})`
     );
@@ -196,5 +244,5 @@ function main(argv) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = main(process.argv.slice(2));
+  process.exitCode = await main(process.argv.slice(2));
 }

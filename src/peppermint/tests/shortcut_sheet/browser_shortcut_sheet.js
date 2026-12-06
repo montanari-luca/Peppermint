@@ -22,6 +22,11 @@ async function openSheet() {
   const shown = BrowserTestUtils.waitForEvent(document, "popupshown", false, e =>
     e.target.id == PANEL_ID
   );
+  // A key sent to a page whose process cannot take input yet is dropped, and
+  // the first task starts right after the window opens.
+  await SpecialPowers.spawn(gBrowser.selectedBrowser, [], () => {
+    return new Promise(resolve => content.requestAnimationFrame(() => resolve()));
+  });
   EventUtils.synthesizeKey("/", { accelKey: true });
   await shown;
   return document.getElementById(PANEL_ID);

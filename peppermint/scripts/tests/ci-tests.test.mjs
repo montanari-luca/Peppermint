@@ -7,7 +7,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { checkSuites, failuresIn, listedSuites } from "../ci-tests.mjs";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { checkSuites, failuresIn, killTree, listedSuites, processTree } from "../ci-tests.mjs";
 
 test("every Peppermint suite is registered", () => {
   assert.deepEqual(checkSuites(), []);
@@ -55,4 +57,43 @@ test("unexpected results and crashes are picked out of a log", () => {
     "PROCESS-CRASH | application crashed [@ mozalloc_abort]",
   ]);
   assert.deepEqual(failuresIn("TEST-PASS | ok"), []);
+});
+
+test("a process tree is read parents first", () => {
+  const ps = ["1 0", "10 1", "11 10", "12 10", "13 11", "20 1", "  30   12  "].join("\n");
+  assert.deepEqual(processTree(10, ps), [10, 11, 12, 13, 30]);
+  assert.deepEqual(processTree(99, ps), [99]);
+});
+
+test("a timed-out suite takes processes in other groups down with it", {
+  skip: process.platform === "win32",
+}, async () => {
+  // Like mozprocess, the child starts its own process in a new process group.
+  const parent = spawn(
+    process.execPath,
+    [
+      "-e",
+      `const c = require("child_process").spawn("sleep", ["60"], { detached: true, stdio: "ignore" });
+       console.log(c.pid);
+       setInterval(() => {}, 1000);`,
+    ],
+    { stdio: ["ignore", "pipe", "inherit"] }
+  );
+  const [chunk] = await once(parent.stdout, "data");
+  const grandchild = Number(String(chunk).trim());
+  const exited = once(parent, "exit");
+  killTree(parent.pid);
+  await exited;
+  const alive = () => {
+    try {
+      process.kill(grandchild, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  for (let i = 0; i < 50 && alive(); i++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  assert.equal(alive(), false, "the process in its own group is gone");
 });
