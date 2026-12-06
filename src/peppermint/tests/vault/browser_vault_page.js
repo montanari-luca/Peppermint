@@ -274,7 +274,9 @@ add_task(async function test_one_time_codes_section() {
       "the setup key is nowhere on the page"
     );
     Assert.ok(
-      doc(tab).querySelector(".vault-row-title")?.textContent.includes("Example"),
+      doc(tab)
+        .querySelector(".vault-row-title")
+        ?.textContent.includes("Example"),
       "the service is named"
     );
   } finally {

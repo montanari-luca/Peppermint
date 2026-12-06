@@ -201,8 +201,14 @@ async function activate(menu, id) {
 add_task(async function test_island_items_only_on_island_tabs() {
   const plain = await openPlainTab();
   const menu = await openTabMenu(plain);
-  for (const id of ["context_peppermintUngroupIsland", "context_peppermintCloseIsland"]) {
-    Assert.ok(document.getElementById(id)?.hidden, `${id} is hidden outside islands`);
+  for (const id of [
+    "context_peppermintUngroupIsland",
+    "context_peppermintCloseIsland",
+  ]) {
+    Assert.ok(
+      document.getElementById(id)?.hidden,
+      `${id} is hidden outside islands`
+    );
   }
   const hidden = BrowserTestUtils.waitForEvent(menu, "popuphidden");
   menu.hidePopup();

@@ -27,21 +27,17 @@ add_task(async function test_layout_picker_has_no_collapsed_option() {
     gBrowser,
     "about:preferences#zenSidebarLayout"
   );
-  const layouts = await SpecialPowers.spawn(
-    tab.linkedBrowser,
-    [],
-    async () => {
-      const doc = content.document;
-      await ContentTaskUtils.waitForCondition(
-        () => doc.getElementById("zenLayoutList")?.children.length,
-        "the layout picker is there"
-      );
-      return [...doc.getElementById("zenLayoutList").children].map(layout => ({
-        layout: layout.getAttribute("layout"),
-        selected: layout.classList.contains("selected"),
-      }));
-    }
-  );
+  const layouts = await SpecialPowers.spawn(tab.linkedBrowser, [], async () => {
+    const doc = content.document;
+    await ContentTaskUtils.waitForCondition(
+      () => doc.getElementById("zenLayoutList")?.children.length,
+      "the layout picker is there"
+    );
+    return [...doc.getElementById("zenLayoutList").children].map(layout => ({
+      layout: layout.getAttribute("layout"),
+      selected: layout.classList.contains("selected"),
+    }));
+  });
   Assert.deepEqual(
     layouts.map(({ layout }) => layout),
     ["single", "multiple"],

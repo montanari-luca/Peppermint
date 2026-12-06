@@ -173,7 +173,6 @@ add_task(async function test_collects_causes_and_fixes() {
     "Suggests loading restored tabs when selected"
   );
   await SpecialPowers.popPrefEnv();
-
 });
 
 async function openReport() {

@@ -57,11 +57,7 @@ add_task(async function test_identical_sidebar_is_not_written_again() {
 
   ZenSessionStore.saveState(browserState(), true);
 
-  Assert.equal(
-    writes(),
-    writesBefore,
-    "An identical sidebar skips the write."
-  );
+  Assert.equal(writes(), writesBefore, "An identical sidebar skips the write.");
   Assert.equal(
     collected,
     collectedBefore + 1,

@@ -89,9 +89,9 @@ const FEATURES = [
     name: "Mint pages",
     phase: PAINT,
     run: win =>
-      load("moz-src:///peppermint/mint/MintPages.sys.mjs").MintPages.watchWindow(
-        win
-      ),
+      load(
+        "moz-src:///peppermint/mint/MintPages.sys.mjs"
+      ).MintPages.watchWindow(win),
   },
   // A restored mint:// tab loads before delayed startup.
   {

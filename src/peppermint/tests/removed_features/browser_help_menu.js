@@ -13,7 +13,12 @@ const REMOVED = [
   "menu_referralsPage",
   "appMenu-help-button2",
 ];
-const KEPT = ["menu_peppermintShortcutSheet", "helpSafeMode", "troubleShooting", "aboutName"];
+const KEPT = [
+  "menu_peppermintShortcutSheet",
+  "helpSafeMode",
+  "troubleShooting",
+  "aboutName",
+];
 
 add_task(async function test_help_and_report_items_are_gone() {
   for (const id of REMOVED) {
@@ -35,7 +40,10 @@ add_task(async function test_help_menu_builds() {
   ok(helpView, "The Help subview other code reads still exists");
   PanelUI._onHelpViewShow.call(helpView);
   const items = helpView.getElementsByTagName("vbox")[0];
-  ok(items.querySelector("#appMenu_menu_peppermintShortcutSheet"), "The subview lists the shortcut sheet");
+  ok(
+    items.querySelector("#appMenu_menu_peppermintShortcutSheet"),
+    "The subview lists the shortcut sheet"
+  );
   for (const id of REMOVED) {
     ok(!items.querySelector(`#appMenu_${id}`), `The subview has no ${id}`);
   }

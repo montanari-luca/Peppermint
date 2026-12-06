@@ -4,7 +4,9 @@
 "use strict";
 
 const { commitOnSpace, parseMarkdown, parseNoteURL, serializeMarkdown } =
-  ChromeUtils.importESModule("resource:///modules/zen/notepad/ZenNotepadMarkdown.mjs");
+  ChromeUtils.importESModule(
+    "resource:///modules/zen/notepad/ZenNotepadMarkdown.mjs"
+  );
 const { isKeyCached, loadNote, lockNotes, notesDirectory, saveNote } =
   ChromeUtils.importESModule(
     "resource:///modules/zen/notepad/ZenNotepadStore.sys.mjs"
@@ -39,7 +41,10 @@ async function notepad(tab = gBrowser.selectedTab) {
 }
 
 async function openNote(url = "mint://note") {
-  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "about:blank");
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "about:blank"
+  );
   const browser = tab.linkedBrowser;
   const loaded = BrowserTestUtils.browserLoaded(browser, false, next =>
     next.startsWith("mint:")
@@ -61,9 +66,14 @@ async function openNote(url = "mint://note") {
   if (!ready) {
     const spec = browser.currentURI?.spec;
     BrowserTestUtils.removeTab(tab);
-    throw new Error(`notepad did not open (${spec}, remote=${browser.isRemoteBrowser})`);
+    throw new Error(
+      `notepad did not open (${spec}, remote=${browser.isRemoteBrowser})`
+    );
   }
-  ok(browser.currentURI.spec.startsWith(url), `address is ${browser.currentURI.spec}`);
+  ok(
+    browser.currentURI.spec.startsWith(url),
+    `address is ${browser.currentURI.spec}`
+  );
   ok(gURLBar.value.includes("mint://note"), `url bar shows ${gURLBar.value}`);
   return tab;
 }
@@ -75,14 +85,19 @@ async function focusEditor(tab, { append = false } = {}) {
     if (!appendCaret) {
       return;
     }
-    const line = editorNode.querySelector(".mint-line:last-child") || editorNode;
+    const line =
+      editorNode.querySelector(".mint-line:last-child") || editorNode;
     const selection = content.getSelection();
     selection.selectAllChildren(line);
     selection.collapseToEnd();
   });
 }
 
-async function typeText(text, tab = gBrowser.selectedTab, { append = false } = {}) {
+async function typeText(
+  text,
+  tab = gBrowser.selectedTab,
+  { append = false } = {}
+) {
   await focusEditor(tab, { append });
   for (const char of text) {
     await BrowserTestUtils.synthesizeKey(char, {}, tab.linkedBrowser);
@@ -132,7 +147,11 @@ add_task(function test_mint_sets_one_security_flag() {
     handler.URI_LOADABLE_BY_SUBSUMERS,
     handler.URI_IS_WEBEXTENSION_RESOURCE,
   ].filter(flag => flags & flag);
-  Assert.equal(set.length, 1, "Gecko blocks loads of schemes with several security flags");
+  Assert.equal(
+    set.length,
+    1,
+    "Gecko blocks loads of schemes with several security flags"
+  );
 });
 
 add_task(async function test_markdown_model() {
@@ -174,7 +193,10 @@ add_task(async function test_tab_confirms_autocomplete() {
   Services.prefs.setStringPref("zen.notepad.autocomplete-key", "Tab");
   const tab = await openNote();
   await typeText("#", tab);
-  await TestUtils.waitForCondition(async () => (await notepad(tab)).menuOpen, "menu opened");
+  await TestUtils.waitForCondition(
+    async () => (await notepad(tab)).menuOpen,
+    "menu opened"
+  );
   Assert.equal((await notepad(tab)).selectedCommand, "h1");
   await pressKey("KEY_Tab", tab);
   await TestUtils.waitForCondition(
@@ -188,9 +210,16 @@ add_task(async function test_confirm_shortcut_is_configurable() {
   Services.prefs.setStringPref("zen.notepad.autocomplete-key", "F8");
   const tab = await openNote();
   await typeText("#", tab);
-  await TestUtils.waitForCondition(async () => (await notepad(tab)).menuOpen, "menu opened");
+  await TestUtils.waitForCondition(
+    async () => (await notepad(tab)).menuOpen,
+    "menu opened"
+  );
   await pressKey("KEY_Tab", tab);
-  Assert.equal((await notepad(tab)).lineType, "paragraph", "Tab does not confirm");
+  Assert.equal(
+    (await notepad(tab)).lineType,
+    "paragraph",
+    "Tab does not confirm"
+  );
   BrowserTestUtils.removeTab(tab);
 
   const configured = await openNote();
@@ -213,10 +242,15 @@ add_task(async function test_save_is_encrypted_and_reloads() {
   const tab = await openNote();
   await typeText("Secret note", tab);
   await clickNoteButton(tab, "mint-note-save");
-  await TestUtils.waitForCondition(async () => (await notepad(tab)).armed, "save armed autosave");
+  await TestUtils.waitForCondition(
+    async () => (await notepad(tab)).armed,
+    "save armed autosave"
+  );
   const id = parseNoteURL(tab.linkedBrowser.currentURI.spec).id;
   ok(id, "save assigns a note address");
-  const raw = await IOUtils.readUTF8(PathUtils.join(notesDirectory(), `${id}.note`));
+  const raw = await IOUtils.readUTF8(
+    PathUtils.join(notesDirectory(), `${id}.note`)
+  );
   ok(!raw.includes("Secret note"), "saved file is not plaintext");
   Assert.equal((await loadNote(id)).markdown, "Secret note");
 
@@ -242,7 +276,10 @@ add_task(async function test_autosave_waits_for_first_save_then_pauses() {
   ok(!(await notepad(tab)).armed, "autosave stays off");
 
   await clickNoteButton(tab, "mint-note-save");
-  await TestUtils.waitForCondition(async () => (await notepad(tab)).armed, "first save");
+  await TestUtils.waitForCondition(
+    async () => (await notepad(tab)).armed,
+    "first save"
+  );
   const id = parseNoteURL(tab.linkedBrowser.currentURI.spec).id;
   await typeText(" two", tab, { append: true });
   await TestUtils.waitForCondition(
@@ -272,7 +309,10 @@ add_task(async function test_rename_title_persists() {
     "custom title is shown"
   );
   await clickNoteButton(tab, "mint-note-save");
-  await TestUtils.waitForCondition(async () => (await notepad(tab)).armed, "save armed autosave");
+  await TestUtils.waitForCondition(
+    async () => (await notepad(tab)).armed,
+    "save armed autosave"
+  );
   const id = parseNoteURL(tab.linkedBrowser.currentURI.spec).id;
   Assert.equal((await loadNote(id)).title, "My note");
 
@@ -285,20 +325,28 @@ add_task(async function test_rename_title_persists() {
 
 add_task(async function test_export_writes_markdown_without_autosave() {
   await clearNotes();
-  const destination = PathUtils.join(PathUtils.tempDir, `mint-note-${Date.now()}.md`);
+  const destination = PathUtils.join(
+    PathUtils.tempDir,
+    `mint-note-${Date.now()}.md`
+  );
   Services.prefs.setStringPref("zen.notepad.test.export-path", destination);
   const tab = await openNote();
   await typeText("export me", tab);
   await clickNoteButton(tab, "mint-note-export");
   await TestUtils.waitForCondition(
-    async () => (await IOUtils.exists(destination)) && (await IOUtils.readUTF8(destination)) === "export me",
+    async () =>
+      (await IOUtils.exists(destination)) &&
+      (await IOUtils.readUTF8(destination)) === "export me",
     "export writes the markdown file"
   );
   await wait(1200);
   ok(!(await notepad(tab)).armed, "export does not arm autosave");
   if (await IOUtils.exists(notesDirectory())) {
     const children = await IOUtils.getChildren(notesDirectory());
-    ok(!children.some(path => path.endsWith(".note")), "export does not save in the app");
+    ok(
+      !children.some(path => path.endsWith(".note")),
+      "export does not save in the app"
+    );
   }
   await IOUtils.remove(destination);
   BrowserTestUtils.removeTab(tab);

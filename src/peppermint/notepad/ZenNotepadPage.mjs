@@ -15,6 +15,7 @@ import {
   parseNoteURL,
   serializeMarkdown,
 } from "resource:///modules/zen/notepad/ZenNotepadMarkdown.mjs";
+
 const SHORTCUT_PREF = "zen.notepad.autocomplete-key";
 const AUTOSAVE_MS = 1000;
 const DEFAULT_TITLE_L10N = "zen-notepad-title";
@@ -59,7 +60,6 @@ const STATUS_TEXT = {
   private: "Not saved in a Ghost window",
 };
 
-
 export async function attachNotepad(document_, bridge_) {
   if (document_.documentElement?.dataset.mintNotepad === "ready") {
     return;
@@ -97,7 +97,14 @@ export async function attachNotepad(document_, bridge_) {
   const highlights = {};
   try {
     if (typeof view.Highlight === "function" && view.CSS?.highlights) {
-      for (const kind of ["bold", "italic", "strike", "code", "link", "image"]) {
+      for (const kind of [
+        "bold",
+        "italic",
+        "strike",
+        "code",
+        "link",
+        "image",
+      ]) {
         highlights[kind] = new view.Highlight();
         view.CSS.highlights.set("md-" + kind, highlights[kind]);
       }
@@ -112,7 +119,10 @@ export async function attachNotepad(document_, bridge_) {
 
   function setStatus(name) {
     statusNode.dataset.state = name;
-    statusNode.textContent = str(`zen-notepad-status-${name}`, STATUS_TEXT[name] || "");
+    statusNode.textContent = str(
+      `zen-notepad-status-${name}`,
+      STATUS_TEXT[name] || ""
+    );
     const l10nId = {
       unsaved: "zen-notepad-status-unsaved",
       saving: "zen-notepad-status-saving",
@@ -300,7 +310,10 @@ export async function attachNotepad(document_, bridge_) {
     if (text.slice(offset).length) {
       return false;
     }
-    const result = commitOnSpace({ type: line.dataset.type, text: text.slice(0, offset) });
+    const result = commitOnSpace({
+      type: line.dataset.type,
+      text: text.slice(0, offset),
+    });
     if (!result) {
       return false;
     }
@@ -326,7 +339,10 @@ export async function attachNotepad(document_, bridge_) {
     const after = text.slice(offset);
     const type = line.dataset.type;
     if (
-      (type === "bullet" || type === "numbered" || type === "task" || type === "quote") &&
+      (type === "bullet" ||
+        type === "numbered" ||
+        type === "task" ||
+        type === "quote") &&
       before === "" &&
       after === ""
     ) {
@@ -334,7 +350,13 @@ export async function attachNotepad(document_, bridge_) {
       return;
     }
     setLineText(line, before);
-    const continueType = ["code", "quote", "bullet", "task", "numbered"].includes(type)
+    const continueType = [
+      "code",
+      "quote",
+      "bullet",
+      "task",
+      "numbered",
+    ].includes(type)
       ? type
       : "paragraph";
     const created = createLine({
@@ -406,7 +428,11 @@ export async function attachNotepad(document_, bridge_) {
     }
     const [first, ...rest] = parsed;
     const last = rest.pop();
-    applyBlock(line, first.type === "paragraph" ? { type: line.dataset.type } : first, before + first.text);
+    applyBlock(
+      line,
+      first.type === "paragraph" ? { type: line.dataset.type } : first,
+      before + first.text
+    );
     let anchor = line;
     for (const middle of rest) {
       const created = createLine(middle);
@@ -472,8 +498,12 @@ export async function attachNotepad(document_, bridge_) {
     let tip = strAttr(DEFAULT_TITLE_L10N, "title", RENAME_TITLE_TOOLTIP);
     if (doc.l10n?.formatMessagesSync) {
       try {
-        const [message] = doc.l10n.formatMessagesSync([{ id: DEFAULT_TITLE_L10N }]);
-        const localized = message?.attributes?.find(attr => attr.name === "title")?.value;
+        const [message] = doc.l10n.formatMessagesSync([
+          { id: DEFAULT_TITLE_L10N },
+        ]);
+        const localized = message?.attributes?.find(
+          attr => attr.name === "title"
+        )?.value;
         if (localized) {
           tip = localized;
         }
@@ -571,7 +601,10 @@ export async function attachNotepad(document_, bridge_) {
 
   function updateMenu() {
     const line = currentLine();
-    if (!line || (line.dataset.type !== "paragraph" && line.dataset.type !== "table")) {
+    if (
+      !line ||
+      (line.dataset.type !== "paragraph" && line.dataset.type !== "table")
+    ) {
       closeMenu();
       return;
     }
@@ -597,7 +630,10 @@ export async function attachNotepad(document_, bridge_) {
         `zen-notepad-command-${item.id}`,
         COMMAND_LABELS[item.id] || item.id
       );
-      option.setAttribute("aria-selected", index === state.menuIndex ? "true" : "false");
+      option.setAttribute(
+        "aria-selected",
+        index === state.menuIndex ? "true" : "false"
+      );
       const l10nId = `zen-notepad-command-${item.id}`;
       doc.l10n?.setAttributes(option, l10nId);
       option.addEventListener("mousedown", event => {
@@ -608,7 +644,9 @@ export async function attachNotepad(document_, bridge_) {
       menu.appendChild(option);
     });
     const selection = view.getSelection();
-    const rect = selection?.rangeCount ? selection.getRangeAt(0).getBoundingClientRect() : null;
+    const rect = selection?.rangeCount
+      ? selection.getRangeAt(0).getBoundingClientRect()
+      : null;
     if (!rect || (!rect.top && !rect.left && !rect.height)) {
       menu.hidden = true;
       return;
@@ -622,9 +660,14 @@ export async function attachNotepad(document_, bridge_) {
     if (!state.menuItems.length) {
       return;
     }
-    state.menuIndex = (state.menuIndex + step + state.menuItems.length) % state.menuItems.length;
+    state.menuIndex =
+      (state.menuIndex + step + state.menuItems.length) %
+      state.menuItems.length;
     [...menu.children].forEach((option, index) => {
-      option.setAttribute("aria-selected", index === state.menuIndex ? "true" : "false");
+      option.setAttribute(
+        "aria-selected",
+        index === state.menuIndex ? "true" : "false"
+      );
     });
   }
 
@@ -666,7 +709,8 @@ export async function attachNotepad(document_, bridge_) {
 
   async function adoptURL(id) {
     const normalized = id.toLowerCase();
-    const current = parseNoteURL(view.location.href) || parseNoteURL(doc.documentURI);
+    const current =
+      parseNoteURL(view.location.href) || parseNoteURL(doc.documentURI);
     if (current?.id === normalized) {
       return;
     }
@@ -747,12 +791,16 @@ export async function attachNotepad(document_, bridge_) {
     clearAutosave();
     const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
     state.timer = timer;
-    timer.initWithCallback(() => {
-      if (state.timer !== timer || !state.armed || !state.dirty) {
-        return;
-      }
-      saveNow({ auto: true });
-    }, AUTOSAVE_MS, Ci.nsITimer.TYPE_ONE_SHOT);
+    timer.initWithCallback(
+      () => {
+        if (state.timer !== timer || !state.armed || !state.dirty) {
+          return;
+        }
+        saveNow({ auto: true });
+      },
+      AUTOSAVE_MS,
+      Ci.nsITimer.TYPE_ONE_SHOT
+    );
   }
 
   function afterEdit() {
@@ -809,7 +857,12 @@ export async function attachNotepad(document_, bridge_) {
         return;
       }
     }
-    if (event.key === "Backspace" && !event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (
+      event.key === "Backspace" &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey
+    ) {
       if (tryMergeBackspace()) {
         event.preventDefault();
         afterEdit();
@@ -853,7 +906,9 @@ export async function attachNotepad(document_, bridge_) {
         line.classList.add("mint-line");
       }
       if (line.dataset.type === "paragraph" || line.dataset.type === "table") {
-        line.dataset.type = /^\s*\|.+\|\s*$/.test(lineText(line)) ? "table" : "paragraph";
+        line.dataset.type = /^\s*\|.+\|\s*$/.test(lineText(line))
+          ? "table"
+          : "paragraph";
       }
     }
     if (!editor.querySelector(".mint-line")) {
@@ -938,8 +993,9 @@ export async function attachNotepad(document_, bridge_) {
       console.error("Notepad strings unavailable", error);
     }
     applyStaticStrings();
-    render([ { type: "paragraph", text: "" } ]);
-    const parsed = parseNoteURL(view.location.href) || parseNoteURL(doc.documentURI);
+    render([{ type: "paragraph", text: "" }]);
+    const parsed =
+      parseNoteURL(view.location.href) || parseNoteURL(doc.documentURI);
     if (parsed?.id) {
       state.id = parsed.id;
       try {
@@ -974,13 +1030,17 @@ export async function attachNotepad(document_, bridge_) {
           return markdownNow();
         },
         lineType(index = 0) {
-          return editor.querySelectorAll(".mint-line")[index]?.dataset.type || "";
+          return (
+            editor.querySelectorAll(".mint-line")[index]?.dataset.type || ""
+          );
         },
         menuOpen() {
           return !menu.hidden;
         },
         selectedCommand() {
-          return menu.querySelector("[aria-selected='true']")?.dataset.command || "";
+          return (
+            menu.querySelector("[aria-selected='true']")?.dataset.command || ""
+          );
         },
         armed() {
           return state.armed;

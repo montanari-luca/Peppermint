@@ -82,8 +82,16 @@ add_task(async function test_list_find_and_delete() {
     PAGE,
     "saving without a page (as the note page does) keeps the page"
   );
-  Assert.equal(await findNoteIdForUrl(PAGE), pageId, "the note is found by page");
-  Assert.equal(await findNoteIdForUrl(`${PAGE}/other`), null, "other pages have none");
+  Assert.equal(
+    await findNoteIdForUrl(PAGE),
+    pageId,
+    "the note is found by page"
+  );
+  Assert.equal(
+    await findNoteIdForUrl(`${PAGE}/other`),
+    null,
+    "other pages have none"
+  );
 
   await deleteNote(plainId);
   Assert.equal((await listNotes()).length, 1, "a deleted note leaves the list");
@@ -106,7 +114,10 @@ add_task(async function test_notes_page() {
   await saveNote(crypto.randomUUID(), "# Beta note\n\nabout bananas", null, {
     url: PAGE,
   });
-  const tab = await BrowserTestUtils.openNewForegroundTab(gBrowser, "mint://notes");
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "mint://notes"
+  );
   const browser = tab.linkedBrowser;
   try {
     await TestUtils.waitForCondition(
@@ -118,8 +129,10 @@ add_task(async function test_notes_page() {
       ["Alpha note", "Beta note"],
       "titles are shown"
     );
-    const pageChip = await SpecialPowers.spawn(browser, [], () =>
-      content.document.querySelectorAll(".notes-item-page").length
+    const pageChip = await SpecialPowers.spawn(
+      browser,
+      [],
+      () => content.document.querySelectorAll(".notes-item-page").length
     );
     Assert.equal(pageChip, 1, "a note about a page says which site");
 
@@ -128,7 +141,11 @@ add_task(async function test_notes_page() {
       search.value = "banana";
       search.dispatchEvent(new content.Event("input", { bubbles: true }));
     });
-    Assert.deepEqual(await listed(browser), ["Beta note"], "search filters the list");
+    Assert.deepEqual(
+      await listed(browser),
+      ["Beta note"],
+      "search filters the list"
+    );
     await SpecialPowers.spawn(browser, [], () => {
       const search = content.document.getElementById("notes-search");
       search.value = "";
@@ -139,7 +156,11 @@ add_task(async function test_notes_page() {
     const clickDelete = () =>
       SpecialPowers.spawn(browser, [], () => {
         [...content.document.querySelectorAll(".notes-item")]
-          .find(item => item.querySelector(".notes-item-title").textContent === "Alpha note")
+          .find(
+            item =>
+              item.querySelector(".notes-item-title").textContent ===
+              "Alpha note"
+          )
           .querySelector(".notes-delete")
           .click();
       });

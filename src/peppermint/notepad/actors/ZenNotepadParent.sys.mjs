@@ -86,8 +86,12 @@ function exportMarkdown(browsingContext, markdown, fileName) {
   if (override) {
     return lazy.writePlainMarkdown(override, markdown).then(() => true);
   }
-  const picker = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
-  const [pickerTitle] = lazy.l10n.formatValuesSync(["zen-notepad-picker-title"]);
+  const picker = Cc["@mozilla.org/filepicker;1"].createInstance(
+    Ci.nsIFilePicker
+  );
+  const [pickerTitle] = lazy.l10n.formatValuesSync([
+    "zen-notepad-picker-title",
+  ]);
   picker.init(
     browsingContext,
     pickerTitle || "Export note",

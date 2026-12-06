@@ -47,7 +47,6 @@ const CARDS = [
   { id: "report", l10nId: "zen-homepage-card-report", field: "report" },
 ];
 
-
 function htmlElement(tag, attributes = {}) {
   const node = document.createElementNS(HTML_NS, tag);
   for (const [name, value] of Object.entries(attributes)) {

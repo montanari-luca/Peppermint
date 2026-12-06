@@ -127,7 +127,10 @@ add_task(function test_note_for_an_article() {
     excerpt: "Line one\n  line two",
     tags: ["work", "later"],
   });
-  Assert.ok(markdown.startsWith("# A title\n"), "the note opens with a heading");
+  Assert.ok(
+    markdown.startsWith("# A title\n"),
+    "the note opens with a heading"
+  );
   Assert.ok(
     markdown.includes("[Example](https://example.com/a)"),
     "it links to the article"
@@ -198,7 +201,10 @@ add_task(async function test_list_filters_and_actions() {
   // Marking the unread article as read from the list.
   await SpecialPowers.spawn(browser, [], () => {
     [...content.document.querySelectorAll(".saved-item")]
-      .find(item => item.querySelector(".saved-item-title").textContent === "page-unread")
+      .find(
+        item =>
+          item.querySelector(".saved-item-title").textContent === "page-unread"
+      )
       .querySelector(".saved-toggle-read")
       .click();
   });

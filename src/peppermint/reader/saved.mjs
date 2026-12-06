@@ -151,7 +151,9 @@ function buildTools(record) {
   tools.append(
     textButton(
       "saved-toggle-read",
-      record.read ? "peppermint-saved-mark-unread" : "peppermint-saved-mark-read"
+      record.read
+        ? "peppermint-saved-mark-unread"
+        : "peppermint-saved-mark-read"
     ),
     textButton("saved-edit-tags", "peppermint-saved-edit-tags"),
     textButton("saved-send-note", "peppermint-saved-send-to-notepad")
@@ -220,13 +222,22 @@ function filterButton(id, content, l10nId) {
 function renderFilters() {
   const unread = articles.filter(record => !record.read).length;
   const tags = allTags();
-  if (filter.startsWith("tag:") && !tags.some(([tag]) => `tag:${tag}` === filter)) {
+  if (
+    filter.startsWith("tag:") &&
+    !tags.some(([tag]) => `tag:${tag}` === filter)
+  ) {
     filter = "all";
   }
   filters.replaceChildren(
-    filterButton("all", { count: articles.length }, "peppermint-saved-filter-all"),
+    filterButton(
+      "all",
+      { count: articles.length },
+      "peppermint-saved-filter-all"
+    ),
     filterButton("unread", { count: unread }, "peppermint-saved-filter-unread"),
-    ...tags.map(([tag, count]) => filterButton(`tag:${tag}`, `${tag} (${count})`))
+    ...tags.map(([tag, count]) =>
+      filterButton(`tag:${tag}`, `${tag} (${count})`)
+    )
   );
   filters.hidden = !articles.length;
 }

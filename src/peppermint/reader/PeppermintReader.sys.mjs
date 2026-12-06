@@ -62,7 +62,11 @@ function readerSourceUrl(browser) {
  * @returns {string} Markdown for a new note about the article
  */
 export function articleNoteMarkdown(record) {
-  const lines = [`# ${record.title}`, "", `[${record.siteName || record.url}](${record.url})`];
+  const lines = [
+    `# ${record.title}`,
+    "",
+    `[${record.siteName || record.url}](${record.url})`,
+  ];
   if (record.byline) {
     lines.push("", record.byline);
   }
@@ -358,7 +362,10 @@ export const PeppermintReader = {
       return "saved";
     } catch (error) {
       console.error("Reader: the article could not be saved", error);
-      toast(win, SAVE_ERROR_TOASTS[error?.code] || "peppermint-reader-error-toast");
+      toast(
+        win,
+        SAVE_ERROR_TOASTS[error?.code] || "peppermint-reader-error-toast"
+      );
       return "error";
     } finally {
       if (controller) {

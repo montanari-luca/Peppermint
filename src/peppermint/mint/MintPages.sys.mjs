@@ -126,12 +126,18 @@ export const MintPages = {
     return page ? PAGES[page] : null;
   },
 
-  /** @returns {boolean} Whether the address is a privileged Peppermint page */
+  /**
+   * @param uri
+   * @returns {boolean} Whether the address is a privileged Peppermint page
+   */
   isChromePage(uri) {
     return !!this.pageOf(uri);
   },
 
-  /** @returns {boolean} Whether the address is mint://homepage */
+  /**
+   * @param uri
+   * @returns {boolean} Whether the address is mint://homepage
+   */
   isHomepage(uri) {
     const url = parse(uri);
     return !!url && url.hostname == HOMEPAGE && isPageRoot(url);

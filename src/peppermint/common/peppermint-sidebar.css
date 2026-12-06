@@ -58,6 +58,8 @@
 
   /* Every button moved away: no empty row, except while customizing so one
    * can be dropped back. */
+  /* stylelint-disable-next-line stylelint-plugin-mozilla/no-has-selector -- a
+   * few direct children; hidden buttons stay in the DOM, so :empty can't tell. */
   :root:not([customizing]) &:not(:has(> :not([hidden]))) {
     display: none;
   }
