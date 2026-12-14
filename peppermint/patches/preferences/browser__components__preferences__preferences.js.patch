@@ -1,18 +1,18 @@
 --- a/browser/components/preferences/preferences.js
 +++ b/browser/components/preferences/preferences.js
-@@ -258,7 +258,7 @@
+@@ -252,7 +252,7 @@
    about: {
      l10nId: "about-firefox-header",
      iconSrc: "chrome://browser/skin/sidebar/firefox.svg",
--    groupIds: ["updates", "support"],
+-    groupIds: ["updates", "support", "newsletter"],
 +    groupIds: ["peppermintAbout", "updates", "support"],
      module: "chrome://browser/content/preferences/config/about-firefox.mjs",
      visible: () => srdSectionPrefs.all,
    },
-@@ -597,7 +597,16 @@
+@@ -589,7 +589,16 @@
+     document.getElementById("category-general").hidden = false;
+     document.getElementById("nav-separator").hidden = true;
    }
-   register_module("paneSearch", gSearchPane);
-   register_module("panePrivacy", gPrivacyPane);
 -  register_module("paneZenMarketplace", gZenMarketplaceManager);
 +  register_module("paneZenSidebarLayout", gZenLooksAndFeel);
 +  register_module("paneZenToolbarUrlbar", gZenToolbarUrlbarSettings);
