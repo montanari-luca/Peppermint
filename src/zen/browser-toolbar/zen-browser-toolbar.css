@@ -4,35 +4,69 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-.browserStack[zen-browser-toolbar] > :not(.zen-browser-toolbar) {
-  margin-top: var(--zen-browser-toolbar-height);
-}
+[zen-browser-toolbar] {
+  --zen-browser-toolbar-inset: var(--zen-browser-toolbar-height);
 
-.browserStack[zen-browser-toolbar="developer"] > :not(.zen-browser-toolbar) {
-  margin-top: var(--zen-browser-toolbar-developer-height);
+  &[zen-browser-toolbar="developer"] {
+    --zen-browser-toolbar-inset: var(--zen-browser-toolbar-developer-height);
+  }
+
+  & .browserStack > :not(.zen-browser-toolbar) {
+    margin-top: var(--zen-browser-toolbar-inset);
+  }
+
+  & > .screenshotsPagePanel {
+    top: var(--zen-browser-toolbar-inset);
+  }
+
+  :root[inDOMFullscreen="true"] & {
+    & .browserStack > :not(.zen-browser-toolbar) {
+      margin-top: 0;
+    }
+
+    & > .screenshotsPagePanel {
+      top: 0;
+    }
+
+    & .zen-browser-toolbar {
+      display: none;
+    }
+  }
 }
 
 .zen-browser-toolbar {
   align-self: start;
   z-index: 1;
   position: relative;
+  container-type: inline-size;
+  overflow: hidden;
   gap: var(--zen-space-4);
   min-width: 0;
   min-height: var(--zen-browser-toolbar-height);
-  padding: var(--zen-space-4) var(--zen-space-8);
+  padding: var(--zen-space-4);
   color: var(--zen-browser-toolbar-text-color);
-  background-color: var(--zen-browser-toolbar-background, var(--zen-browser-content-background));
+  background-color: var(--zen-browser-content-background);
   transition: background-color 0.2s ease;
+  -moz-window-dragging: drag;
+
+  &[streaming] {
+    transition: none;
+  }
+
+  & :is(toolbarbutton, .zen-browser-toolbar-input) {
+    -moz-window-dragging: no-drag;
+  }
 
   &[developer] {
     min-height: var(--zen-browser-toolbar-developer-height);
-    padding-block: var(--zen-space-6);
-    color-scheme: var(--toolbar-color-scheme);
-    background-color: var(--zen-primary-color);
+    padding: var(--zen-space-6);
+    color-scheme: dark;
+    color: color-mix(in srgb, var(--zen-primary-color) 30%, var(--zen-browser-toolbar-developer-text-color));
+    background-color: color-mix(in srgb, var(--zen-primary-color) 30%, var(--zen-browser-toolbar-developer-background));
     background-image: repeating-linear-gradient(
       135deg,
-      transparent 0 var(--zen-space-8),
-      color-mix(in srgb, currentColor 4%, transparent) var(--zen-space-8) var(--zen-space-16)
+      transparent 0 var(--zen-space-16),
+      color-mix(in srgb, currentColor 4%, transparent) var(--zen-space-16) var(--zen-space-32)
     );
     border-bottom: var(--border-width) solid color-mix(in srgb, currentColor 12%, transparent);
   }
@@ -46,11 +80,8 @@
   }
 
   .browserSidebarContainer:not(.deck-selected) & {
-    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info) {
-      visibility: hidden;
-    }
-
-    &:not([developer]) .zen-browser-toolbar-rearrange {
+    & :is(.zen-browser-toolbar-reload, .zen-browser-toolbar-site-info),
+    &:not([developer]) .zen-browser-toolbar-layout {
       visibility: hidden;
     }
   }
@@ -72,11 +103,36 @@
   }
 
   & > hbox {
+    flex: none;
     gap: var(--zen-space-4);
   }
 
+  @container (width < 480px) {
+    & > .zen-browser-toolbar-developer > :is(.zen-browser-toolbar-portrait, .zen-browser-toolbar-screenshot, .zen-browser-toolbar-screenshot + toolbarseparator) {
+      display: none;
+    }
+  }
+
+  @container (width < 400px) {
+    & > .zen-browser-toolbar-developer > :is(.zen-browser-toolbar-copy, .zen-browser-toolbar-copy + toolbarseparator, .zen-browser-toolbar-network, .zen-browser-toolbar-inspector) {
+      display: none;
+    }
+  }
+
+  @container (width < 320px) {
+    & > .zen-browser-toolbar-developer,
+    & .zen-browser-toolbar-layout,
+    & .zen-browser-toolbar-copy-domain,
+    & .zen-browser-toolbar-reload {
+      display: none;
+    }
+  }
+
   & > .zen-browser-toolbar-address-box {
+    flex: 1;
+    justify-content: center;
     gap: 0;
+    min-width: 12ch;
   }
 
   & toolbarbutton {
@@ -142,11 +198,6 @@
   cursor: text;
 }
 
-.zen-browser-toolbar-address-box {
-  min-width: 0;
-  margin-inline: auto;
-}
-
 .zen-browser-toolbar-copy-domain {
   flex: none;
   padding: var(--zen-space-4) !important;
@@ -171,45 +222,14 @@
   }
 }
 
-.zen-browser-toolbar-split {
-  margin-inline-start: auto;
-}
-
-.zen-browser-toolbar-rearrange {
-  cursor: move;
-
-  & > .toolbarbutton-icon {
-    width: var(--zen-size-18);
-    height: var(--zen-size-18);
-  }
-}
-
 :root[zen-browser-toolbar-navigation] :is(#back-button, #forward-button, #reload-button) {
   display: none;
 }
 
-.tabbrowser-tab[zen-developer-mode][selected]:not([split-view]) .tab-background {
+.tabbrowser-tab[zen-developer-mode][visuallyselected]:not([split-view]) .tab-background {
   outline: calc(2 * var(--border-width)) dashed var(--zen-developer-tab-outline-color);
   outline-offset: calc(-2 * var(--border-width));
-}
-
-.tabbrowser-tab[zen-developer-mode] .tab-label-container {
-  position: relative;
-  padding-inline-end: var(--zen-space-16);
-}
-
-.tabbrowser-tab[zen-developer-mode] .tab-label-container::after {
-  content: "";
-  position: absolute;
-  inset-inline-end: 0;
-  inset-block: 0;
-  width: var(--zen-size-13);
-  height: var(--zen-size-13);
-  margin-block: auto;
-  background: url("chrome://browser/skin/zen-icons/developer.svg") center / contain no-repeat;
-  -moz-context-properties: fill, fill-opacity;
-  fill: currentColor;
-  fill-opacity: var(--zen-opacity-60);
+  box-shadow: var(--zen-developer-tab-stripe-shadow);
 }
 
 #urlbar[open][zen-floating-urlbar="true"][zen-inline-urlbar] {
@@ -218,4 +238,130 @@
   translate: none;
   min-width: 0 !important;
   width: var(--zen-inline-urlbar-width) !important;
+}
+
+#zen-browser-toolbar-capture {
+  width: var(--zen-browser-toolbar-capture-width);
+
+  &::part(content) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--zen-space-8);
+    padding: var(--zen-space-8);
+  }
+}
+
+.zen-browser-toolbar-capture-copy {
+  height: var(--size-item-large);
+  color: var(--zen-color-contrast-80);
+  font-weight: var(--zen-font-weight-medium);
+
+  & > .toolbarbutton-icon {
+    display: none;
+  }
+
+  & > .toolbarbutton-text {
+    position: relative;
+    z-index: 1;
+    margin: 0;
+  }
+
+  &.zen-raised-button::before {
+    border-top-left-radius: calc(var(--panel-border-radius) - 2px);
+    border-top-right-radius: calc(var(--panel-border-radius) - 2px);
+  }
+}
+
+.zen-browser-toolbar-capture-preview {
+  width: 100%;
+  border-radius: var(--zen-border-radius-12);
+}
+
+.zen-browser-toolbar-capture-backgrounds {
+  gap: var(--zen-space-10);
+  padding-inline: var(--zen-space-4);
+
+  & > toolbarbutton {
+    appearance: none;
+    flex: none;
+    width: var(--zen-size-22);
+    height: var(--zen-size-22);
+    margin: 0;
+    padding: 0;
+    border-radius: var(--zen-border-radius-round);
+    background-color: var(--zen-browser-toolbar-capture-plain-background);
+    outline: var(--zen-browser-toolbar-capture-swatch-outline);
+    outline-offset: var(--zen-size-2);
+    overflow: hidden;
+
+    &[selected] {
+      outline-color: var(--zen-primary-color);
+    }
+
+    & > .toolbarbutton-text {
+      display: none;
+    }
+
+    & > .toolbarbutton-icon {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      object-fit: cover;
+    }
+  }
+}
+
+.zen-browser-toolbar-capture-hue-box {
+  --zen-browser-toolbar-capture-hue-position: 0;
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--zen-size-22);
+}
+
+.zen-browser-toolbar-capture-hue {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: transparent;
+
+  &::-moz-range-track {
+    height: var(--zen-size-13);
+    border-radius: var(--zen-border-radius-pill);
+    background: linear-gradient(
+      to right in oklch longer hue,
+      var(--zen-browser-toolbar-capture-hue-color),
+      var(--zen-browser-toolbar-capture-hue-color)
+    );
+  }
+
+  &::-moz-range-thumb {
+    width: var(--zen-size-22);
+    height: var(--zen-size-22);
+    border: none;
+    background: transparent;
+    opacity: 0;
+  }
+}
+
+.zen-browser-toolbar-capture-hue-thumb {
+  position: absolute;
+  top: 0;
+  left: calc((100% - var(--zen-size-22)) * var(--zen-browser-toolbar-capture-hue-position));
+  width: var(--zen-size-22);
+  height: var(--zen-size-22);
+  border-radius: var(--zen-border-radius-round);
+  background-color: var(--zen-browser-toolbar-capture-thumb-background);
+  box-shadow: var(--zen-browser-toolbar-capture-thumb-shadow);
+  pointer-events: none;
+  transition:
+    scale 0.2s ease,
+    opacity 0.2s ease;
+
+  .zen-browser-toolbar-capture-hue-box:not([selected]) > & {
+    scale: 0.3;
+    opacity: var(--zen-opacity-30);
+  }
 }

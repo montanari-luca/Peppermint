@@ -10,7 +10,8 @@ const { isLocalDevelopmentURI } = ChromeUtils.importESModule(
   "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs"
 );
 
-const PREF = "zen.developer-mode.enabled";
+requestLongerTimeout(2);
+
 const HEADER_COLOR = [20, 40, 160];
 let localURL;
 
@@ -41,6 +42,10 @@ async function closeAddress() {
     () => !gURLBar.hasAttribute("breakout-extend"),
     "The URL bar closes"
   );
+}
+
+function backgroundOf(toolbar) {
+  return toolbar.style.backgroundColor.replace(/\s/g, "");
 }
 
 function addressOf(browser) {
@@ -100,15 +105,21 @@ add_task(async function test_each_browser_owns_its_toolbar() {
     const backgroundURL = localURL + "&background";
     const background = BrowserTestUtils.addTab(gBrowser, backgroundURL);
     await BrowserTestUtils.browserLoaded(background.linkedBrowser);
+    ok(
+      !toolbarFor(background.linkedBrowser),
+      "A background tab is left alone until it is selected"
+    );
+    gBrowser.selectedTab = background;
     const backgroundToolbar = toolbarFor(background.linkedBrowser);
-    ok(backgroundToolbar, "A background local tab gets its own toolbar");
+    ok(backgroundToolbar, "Selecting a local tab gives it its own toolbar");
     isnot(backgroundToolbar, toolbar, "Toolbars are not shared between tabs");
     is(
       addressOf(background.linkedBrowser),
       backgroundURL,
-      "The background toolbar shows its own address"
+      "The selected toolbar shows its own address"
     );
-    is(addressOf(browser), localURL, "The foreground toolbar is untouched");
+    is(addressOf(browser), localURL, "The other toolbar is untouched");
+    gBrowser.selectedTab = tab;
     BrowserTestUtils.removeTab(background);
 
     BrowserTestUtils.startLoadingURIString(browser, "https://example.com/");
@@ -127,7 +138,6 @@ add_task(async function test_preferences_remove_toolbars() {
   await BrowserTestUtils.withNewTab(localURL, async browser => {
     for (const [pref, value] of [
       ["zen.browser-toolbar.enabled", false],
-      [PREF, false],
       ["devtools.policy.disabled", true],
     ]) {
       await SpecialPowers.pushPrefEnv({ set: [[pref, value]] });
@@ -177,15 +187,9 @@ add_task(async function test_developer_toolbar_wears_the_accent() {
   await BrowserTestUtils.withNewTab(localURL, async browser => {
     const toolbar = toolbarFor(browser);
     await new Promise(resolve => setTimeout(resolve, 300));
-    ok(
-      !toolbar.style.getPropertyValue("--zen-browser-toolbar-background"),
-      "A developer toolbar does not sample the page"
-    );
+    ok(!backgroundOf(toolbar), "A developer toolbar does not sample the page");
     gZenBrowserToolbar.setColor(browser, [20, 20, 20]);
-    ok(
-      !toolbar.style.getPropertyValue("--zen-browser-toolbar-background"),
-      "A developer toolbar ignores sampled colours"
-    );
+    ok(!backgroundOf(toolbar), "A developer toolbar ignores sampled colours");
   });
 });
 
@@ -240,25 +244,35 @@ add_task(async function test_split_pane_follows_page_header() {
   );
   const toolbar = toolbarFor(headerTab.linkedBrowser);
   await TestUtils.waitForCondition(
-    () =>
-      toolbar.style.getPropertyValue("--zen-browser-toolbar-background") ===
-      `rgb(${HEADER_COLOR})`,
+    () => backgroundOf(toolbar) === `rgb(${HEADER_COLOR})`,
     "The pane toolbar takes the colour of the page header"
   );
   is(toolbar.style.colorScheme, "dark", "A dark header gets light text");
+
+  const context = headerTab.linkedBrowser.browsingContext;
+  context.zenBoostsData = 0xff00ff00;
+  Services.obs.notifyObservers(null, "zen-boosts-update");
+  await TestUtils.waitForCondition(
+    () => backgroundOf(toolbar) !== `rgb(${HEADER_COLOR})`,
+    "A boost on the page tints the sampled colour too"
+  );
+  context.zenBoostsData = 0;
+  Services.obs.notifyObservers(null, "zen-boosts-update");
+  await TestUtils.waitForCondition(
+    () => backgroundOf(toolbar) === `rgb(${HEADER_COLOR})`,
+    "Removing the boost restores the sampled colour"
+  );
 
   await SpecialPowers.pushPrefEnv({
     set: [["zen.browser-toolbar.tint-from-page", false]],
   });
   await TestUtils.waitForCondition(
-    () => !toolbar.style.getPropertyValue("--zen-browser-toolbar-background"),
+    () => !backgroundOf(toolbar),
     "Turning tinting off restores the default surface"
   );
   await SpecialPowers.popPrefEnv();
   await TestUtils.waitForCondition(
-    () =>
-      toolbar.style.getPropertyValue("--zen-browser-toolbar-background") ===
-      `rgb(${HEADER_COLOR})`,
+    () => backgroundOf(toolbar) === `rgb(${HEADER_COLOR})`,
     "Turning tinting back on samples the page again"
   );
 
@@ -267,9 +281,7 @@ add_task(async function test_split_pane_follows_page_header() {
     content.scrollTo(0, 200);
   });
   await TestUtils.waitForCondition(
-    () =>
-      toolbar.style.getPropertyValue("--zen-browser-toolbar-background") ===
-      "rgb(255,255,255)",
+    () => backgroundOf(toolbar) === "rgb(255,255,255)",
     "Scrolling a non-sticky header away makes the toolbar follow the page body"
   );
   is(toolbar.style.colorScheme, "light", "A light page gets dark text");
@@ -337,7 +349,7 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
     "A local pane keeps its developer actions next to the split actions"
   );
   ok(
-    !localToolbar.style.getPropertyValue("--zen-browser-toolbar-background"),
+    !backgroundOf(localToolbar),
     "A developer pane keeps the accent instead of the page colour"
   );
   ok(
@@ -351,26 +363,85 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
     "A developer pane keeps the split actions"
   );
   const back = publicToolbar.querySelector(".zen-browser-toolbar-back");
-  const options = publicToolbar.querySelector(".zen-browser-toolbar-rearrange");
   const unsplit = publicToolbar.querySelector(".zen-browser-toolbar-unsplit");
   const root = document.documentElement;
   gBrowser.selectedTab = publicTab;
+  ok(back.checkVisibility(), "The selected pane shows navigation");
+  const layoutMenu = document.getElementById("zen-split-view-layout-menu");
+  const layoutShown = BrowserTestUtils.waitForPopupEvent(layoutMenu, "shown");
+  EventUtils.synthesizeMouseAtCenter(
+    publicToolbar.querySelector(".zen-browser-toolbar-layout"),
+    {}
+  );
+  await layoutShown;
   ok(
-    back.checkVisibility() && options.checkVisibility(),
-    "The selected pane shows navigation and the split handle"
+    layoutMenu.querySelector(".zen-split-view-menu-move-before").disabled,
+    "The leftmost pane cannot move further left"
+  );
+  is(
+    layoutMenu
+      .querySelector(".zen-split-view-menu-orientation")
+      .getAttribute("data-l10n-id"),
+    "zen-split-view-menu-stack",
+    "A side by side pane offers the stacked layout"
+  );
+  const layoutHidden = BrowserTestUtils.waitForPopupEvent(layoutMenu, "hidden");
+  EventUtils.synthesizeMouseAtCenter(
+    layoutMenu.querySelector(".zen-split-view-menu-move-after"),
+    {}
+  );
+  await layoutHidden;
+  const publicContainer = publicTab.linkedBrowser.closest(
+    ".browserSidebarContainer"
+  );
+  await TestUtils.waitForCondition(
+    () => publicContainer.style.inset.split(" ")[3] === "50%",
+    "Move Right puts the pane on the right"
+  );
+  const layoutShownAgain = BrowserTestUtils.waitForPopupEvent(
+    layoutMenu,
+    "shown"
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    toolbarFor(publicTab.linkedBrowser).querySelector(
+      ".zen-browser-toolbar-layout"
+    ),
+    {}
+  );
+  await layoutShownAgain;
+  ok(
+    layoutMenu.querySelector(".zen-split-view-menu-move-after").disabled &&
+      !layoutMenu.querySelector(".zen-split-view-menu-move-before").disabled,
+    "The rightmost pane can only move left"
+  );
+  const layoutHiddenAgain = BrowserTestUtils.waitForPopupEvent(
+    layoutMenu,
+    "hidden"
+  );
+  EventUtils.synthesizeMouseAtCenter(
+    layoutMenu.querySelector(".zen-split-view-menu-move-before"),
+    {}
+  );
+  await layoutHiddenAgain;
+  await TestUtils.waitForCondition(
+    () => publicContainer.style.inset.split(" ")[3] === "0%",
+    "Move Left puts the pane back on the left"
   );
   ok(
     root.hasAttribute("zen-browser-toolbar-navigation"),
     "The toolbar of the selected pane takes over navigation"
   );
+  const siteData = document.getElementById("zen-site-data-icon-button");
+  ok(
+    !siteData.checkVisibility(),
+    "The URL bar hides its site data icon while a pane toolbar is shown"
+  );
   gBrowser.selectedTab = localTab;
   const reload = publicToolbar.querySelector(".zen-browser-toolbar-reload");
   const hidden = { visibilityProperty: true };
   ok(
-    back.checkVisibility(hidden) &&
-      !reload.checkVisibility(hidden) &&
-      !options.checkVisibility(hidden),
-    "An unselected pane keeps back and forward but hides reload and the split handle"
+    back.checkVisibility(hidden) && !reload.checkVisibility(hidden),
+    "An unselected pane keeps back and forward but hides reload"
   );
   ok(unsplit.checkVisibility(), "An unselected pane keeps its close button");
   EventUtils.synthesizeMouseAtCenter(back, {});
@@ -383,6 +454,10 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
   ok(
     !root.hasAttribute("zen-browser-toolbar-navigation"),
     "A developer pane leaves navigation to the main toolbar"
+  );
+  ok(
+    siteData.checkVisibility(),
+    "A developer pane keeps the URL bar's site data icon"
   );
   gBrowser.selectedTab = publicTab;
 
@@ -420,10 +495,16 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
     {}
   );
   await TestUtils.waitForCondition(
-    () => !gBrowser.tabpanels.hasAttribute("zen-split-view"),
-    "The unsplit button leaves the split view"
+    () =>
+      !publicTab.isConnected &&
+      !gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The close button closes the pane's tab and leaves the split view"
   );
-  ok(!toolbarFor(publicTab.linkedBrowser), "An unsplit pane loses its toolbar");
+  is(
+    gBrowser.selectedTab,
+    localTab,
+    "Closing a pane keeps the remaining pane in front"
+  );
   ok(
     !root.hasAttribute("zen-browser-toolbar-navigation"),
     "Unsplitting gives navigation back to the main toolbar"
@@ -435,7 +516,35 @@ add_task(async function test_split_panes_in_single_toolbar_mode() {
   );
 
   BrowserTestUtils.removeTab(localTab);
-  BrowserTestUtils.removeTab(publicTab);
+  await TestUtils.waitForCondition(
+    () => siteData.checkVisibility(),
+    "The site data icon returns once no pane toolbar is shown"
+  );
+});
+
+add_task(async function test_empty_split_pane_has_no_toolbar() {
+  await BrowserTestUtils.withNewTab("https://example.com/", async browser => {
+    const originalTab = gBrowser.getTabForBrowser(browser);
+    const emptyTab = gZenWorkspaces._emptyTab;
+    document.getElementById("cmd_zenNewEmptySplit").doCommand();
+    await TestUtils.waitForCondition(
+      () => gBrowser.selectedTab === emptyTab && gURLBar.view.isOpen,
+      "The empty pane is staged with the URL bar open"
+    );
+
+    ok(
+      !toolbarFor(emptyTab.linkedBrowser),
+      "The empty pane does not get a toolbar"
+    );
+    ok(toolbarFor(browser)?.hasAttribute("split"), "The other pane keeps its");
+
+    EventUtils.synthesizeKey("KEY_Escape");
+    await TestUtils.waitForCondition(
+      () => !originalTab.splitView && gBrowser.selectedTab === originalTab,
+      "The staged pane is discarded"
+    );
+    ok(!toolbarFor(browser), "The toolbar leaves with the split");
+  });
 });
 
 add_task(async function test_glance_gets_a_toolbar_inside_its_card() {
@@ -447,10 +556,11 @@ add_task(async function test_glance_gets_a_toolbar_inside_its_card() {
     height: 0,
     triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
   });
-  await BrowserTestUtils.browserLoaded(
-    glanceTab.linkedBrowser,
-    false,
-    localURL
+  await TestUtils.waitForCondition(
+    () =>
+      glanceTab.linkedBrowser.currentURI?.spec === localURL &&
+      toolbarFor(glanceTab.linkedBrowser),
+    "The glance loads its page and gets a toolbar"
   );
   const toolbar = toolbarFor(glanceTab.linkedBrowser);
   ok(
@@ -479,8 +589,7 @@ add_task(async function test_split_pane_tints_like_safari() {
     "The tabs are split"
   );
   const toolbar = toolbarFor(demo.linkedBrowser);
-  const colorOf = () =>
-    toolbar.style.getPropertyValue("--zen-browser-toolbar-background");
+  const colorOf = () => backgroundOf(toolbar);
 
   for (const [name, query, expected] of [
     ["a fixed bar over the body", "", "rgb(255,204,51)"],
@@ -509,5 +618,189 @@ add_task(async function test_split_pane_tints_like_safari() {
     "The view is unsplit"
   );
   BrowserTestUtils.removeTab(demo);
+  BrowserTestUtils.removeTab(other);
+});
+
+add_task(async function test_portrait_capture_panel() {
+  await BrowserTestUtils.withNewTab(localURL, async browser => {
+    const toolbar = toolbarFor(browser);
+    const panel = document.getElementById("zen-browser-toolbar-capture");
+    const button = toolbar.querySelector(".zen-browser-toolbar-portrait");
+    const shown = BrowserTestUtils.waitForPopupEvent(panel, "shown");
+    EventUtils.synthesizeMouseAtCenter(button, {});
+    await shown;
+    is(panel.anchorNode, button, "The panel opens from the portrait button");
+
+    const preview = panel.querySelector(".zen-browser-toolbar-capture-preview");
+    const cornerOf = () =>
+      [...preview.getContext("2d").getImageData(1, 1, 1, 1).data].slice(0, 3);
+    Assert.greater(preview.width, 0, "The preview is painted");
+    const hue = panel.querySelector(".zen-browser-toolbar-capture-hue");
+    const hueBox = hue.parentElement;
+    ok(hueBox.hasAttribute("selected"), "A coloured background is the default");
+    const coloured = cornerOf();
+    Assert.greater(
+      Math.max(...coloured) - Math.min(...coloured),
+      40,
+      "The default background is saturated"
+    );
+
+    const plain = panel.querySelector(".zen-browser-toolbar-capture-plain");
+    EventUtils.synthesizeMouseAtCenter(plain, {});
+    ok(plain.hasAttribute("selected"), "The plain swatch is selected");
+    await TestUtils.waitForCondition(
+      () => cornerOf().join(",") === "28,28,30",
+      "The plain swatch fades to neutral"
+    );
+
+    hue.value = 210;
+    hue.dispatchEvent(new Event("input", { bubbles: true }));
+    ok(hueBox.hasAttribute("selected"), "Moving the slider selects the colour");
+    ok(!plain.hasAttribute("selected"), "The plain swatch is deselected");
+    await TestUtils.waitForCondition(() => {
+      const [red, , blue] = cornerOf();
+      return blue > red;
+    }, "The slider fades to the chosen hue");
+    const hued = cornerOf();
+
+    const desktop = panel.querySelector(".zen-browser-toolbar-capture-desktop");
+    if (desktop.hidden) {
+      info("The desktop background is not available here");
+    } else {
+      ok(
+        desktop.getAttribute("image").startsWith("data:image/jpeg"),
+        "The desktop swatch shows a thumbnail of the desktop"
+      );
+      EventUtils.synthesizeMouseAtCenter(desktop, {});
+      ok(desktop.hasAttribute("selected"), "The desktop swatch is selected");
+      await TestUtils.waitForCondition(
+        () => cornerOf().join(",") !== hued.join(","),
+        "The desktop background replaces the colour"
+      );
+      EventUtils.synthesizeMouseAtCenter(plain, {});
+    }
+
+    Services.clipboard.emptyClipboard(Services.clipboard.kGlobalClipboard);
+    const hidden = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+    EventUtils.synthesizeMouseAtCenter(
+      panel.querySelector(".zen-browser-toolbar-capture-copy"),
+      {}
+    );
+    await hidden;
+    await TestUtils.waitForCondition(
+      () =>
+        Services.clipboard.hasDataMatchingFlavors(
+          ["image/png", "application/x-moz-nativeimage"],
+          Services.clipboard.kGlobalClipboard
+        ),
+      "Copy puts an image on the clipboard"
+    );
+    await TestUtils.waitForCondition(
+      () =>
+        document
+          .getElementById("zen-toast-container")
+          .querySelector(
+            "[data-l10n-id='zen-browser-toolbar-capture-copied-toast']"
+          ),
+      "A toast confirms the copy"
+    );
+    gZenUIManager.hideToast("zen-browser-toolbar-capture-copied-toast");
+    await TestUtils.waitForCondition(
+      () => !document.querySelector("#zen-toast-container > .zen-toast"),
+      "The toast is taken down"
+    );
+
+    const reopened = BrowserTestUtils.waitForPopupEvent(panel, "shown");
+    EventUtils.synthesizeMouseAtCenter(button, {});
+    await reopened;
+    Assert.greater(preview.width, 0, "Reopening captures the pane again");
+    const closed = BrowserTestUtils.waitForPopupEvent(panel, "hidden");
+    EventUtils.synthesizeKey("KEY_Escape");
+    await closed;
+    ok(true, "Escape closes the panel");
+  });
+});
+
+add_task(async function test_split_pane_context_menu() {
+  const other = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.com/browser/"
+  );
+  const tab = await BrowserTestUtils.openNewForegroundTab(
+    gBrowser,
+    "https://example.com/"
+  );
+  gZenViewSplitter.splitTabs([tab, other], "vsep");
+  await TestUtils.waitForCondition(
+    () => gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The tabs are split"
+  );
+  const toolbar = toolbarFor(other.linkedBrowser);
+  const menu = document.getElementById("zen-browser-toolbar-menu");
+  is(
+    toolbar.getAttribute("context"),
+    menu.id,
+    "A split pane toolbar has the pane context menu"
+  );
+  ok(
+    !toolbarFor(tab.linkedBrowser).hasAttribute("developer") &&
+      toolbarFor(tab.linkedBrowser).getAttribute("context") === menu.id,
+    "Every split pane gets the menu"
+  );
+
+  async function open() {
+    const shown = BrowserTestUtils.waitForPopupEvent(menu, "shown");
+    menu.openPopup(toolbar, "after_start", 0, 0, true);
+    await shown;
+  }
+  async function activate(item) {
+    const hidden = BrowserTestUtils.waitForPopupEvent(menu, "hidden");
+    menu.activateItem(item);
+    await hidden;
+  }
+
+  await open();
+  is(gBrowser.selectedTab, other, "Opening the menu selects its pane");
+  const share = menu.querySelector(".share-tab-url-item");
+  ok(
+    share &&
+      share.previousElementSibling.matches(".zen-browser-toolbar-menu-copy"),
+    "The Share submenu sits after Copy URL"
+  );
+  const fullURL = menu.querySelector(".zen-browser-toolbar-menu-full-url");
+  is(
+    fullURL.getAttribute("data-l10n-id"),
+    "zen-browser-toolbar-menu-show-full-url",
+    "The menu offers to show the full URL"
+  );
+  await activate(fullURL);
+  await TestUtils.waitForCondition(
+    () => addressOf(other.linkedBrowser) === "example.com/browser",
+    "Showing the full URL spells the address out"
+  );
+  await open();
+  is(
+    fullURL.getAttribute("data-l10n-id"),
+    "zen-browser-toolbar-menu-hide-full-url",
+    "The menu then offers to hide it again"
+  );
+  await activate(fullURL);
+  await TestUtils.waitForCondition(
+    () => addressOf(other.linkedBrowser) === "example.com",
+    "Hiding the full URL shows the host again"
+  );
+
+  await open();
+  await SimpleTest.promiseClipboardChange("https://example.com/browser/", () =>
+    activate(menu.querySelector(".zen-browser-toolbar-menu-copy"))
+  );
+  ok(true, "Copy URL copies the pane's address");
+
+  gZenViewSplitter.toggleShortcut("unsplit");
+  await TestUtils.waitForCondition(
+    () => !gBrowser.tabpanels.hasAttribute("zen-split-view"),
+    "The view is unsplit"
+  );
+  BrowserTestUtils.removeTab(tab);
   BrowserTestUtils.removeTab(other);
 });

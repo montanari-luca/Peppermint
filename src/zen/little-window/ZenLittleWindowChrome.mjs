@@ -141,6 +141,20 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
         `${Math.ceil(widestSide)}px`
       );
     }).observe(inputBox);
+    let pressedAt = null;
+    container.addEventListener("mousedown", () => {
+      pressedAt = { x: window.screenX, y: window.screenY };
+    });
+    container.addEventListener("click", event => {
+      if (
+        event.button == 0 &&
+        (event.target == container || event.target == inputBox) &&
+        pressedAt?.x == window.screenX &&
+        pressedAt?.y == window.screenY
+      ) {
+        document.getElementById("Browser:OpenLocation").doCommand();
+      }
+    });
   }
 
   async #watchDownloads() {
@@ -295,7 +309,12 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
 
   #rememberSize() {
     window.addEventListener("resize", () => {
-      if (!this.#urlbarOnly && window.windowState == window.STATE_NORMAL) {
+      if (
+        !this.#urlbarOnly &&
+        window.windowState == window.STATE_NORMAL &&
+        window.innerWidth <= window.screen.availWidth &&
+        window.innerHeight <= window.screen.availHeight
+      ) {
         this.#sizeToRemember = {
           width: window.innerWidth,
           height: window.innerHeight,
@@ -713,7 +732,9 @@ class nsZenLittleWindow extends nsZenDOMOperatedFeature {
     root.style.removeProperty(URLBAR_ONLY_HEIGHT_PROPERTY);
 
     this.#limitsApplied().then(() => {
-      const { width, height } = lazy.ZenLittleWindow.windowSize;
+      const { width, height } = lazy.ZenLittleWindow.windowSizeOn(
+        window.screen
+      );
       const { availLeft, availTop, availWidth, availHeight } = window.screen;
       const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
       const x = clamp(
