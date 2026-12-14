@@ -47,7 +47,9 @@
     "modules": [
       "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
       "resource:///modules/zen/ZenLiveFoldersUI.sys.mjs",
-      "resource:///modules/zen/ZenLiveFolder.sys.mjs"
+      "resource:///modules/zen/ZenLiveFolder.sys.mjs",
+      "resource:///modules/zen/integrations/GithubPullIntegration.sys.mjs",
+      "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs"
     ],
     "globals": [
       "gZenLiveFoldersUI"

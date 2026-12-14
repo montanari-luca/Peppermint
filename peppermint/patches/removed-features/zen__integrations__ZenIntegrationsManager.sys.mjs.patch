@@ -1,0 +1,13 @@
+--- a/zen/integrations/ZenIntegrationsManager.sys.mjs
++++ b/zen/integrations/ZenIntegrationsManager.sys.mjs
+@@ -35,10 +35,6 @@
+   {
+     path: "resource:///modules/zen/integrations/FigmaIntegration.sys.mjs",
+     module: "nsZenFigmaIntegration",
+-  },
+-  {
+-    path: "resource:///modules/zen/integrations/GithubPullIntegration.sys.mjs",
+-    module: "nsZenGithubPullIntegration",
+   },
+ ];
+ 

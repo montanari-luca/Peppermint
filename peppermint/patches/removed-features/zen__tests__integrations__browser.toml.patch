@@ -1,0 +1,11 @@
+--- a/zen/tests/integrations/browser.toml
++++ b/zen/tests/integrations/browser.toml
+@@ -24,8 +24,6 @@
+ 
+ ["browser_integrations_figma.js"]
+ 
+-["browser_integrations_github.js"]
+-
+ ["browser_integrations_gmail.js"]
+ 
+ ["browser_integrations_google_calendar.js"]

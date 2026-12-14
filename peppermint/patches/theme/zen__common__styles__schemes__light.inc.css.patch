@@ -1,8 +1,8 @@
 --- a/zen/common/styles/schemes/light.inc.css
 +++ b/zen/common/styles/schemes/light.inc.css
-@@ -5,3 +5,31 @@
+@@ -4,3 +4,32 @@
+ 
  color-scheme: light;
- --zen-backdrop-underlay: url("chrome://browser/content/zen-styles/zen-backdrop-filters.svg#underlay-light");
  --zen-urlbar-outline-offset: 0px;
 +--zen-frosted-fill: rgb(255 255 255 / 72%);
 +--zen-frosted-stroke: rgb(0 0 0 / 12%);
@@ -27,6 +27,7 @@
 +--zen-tooltip-foreground: rgb(28, 28, 30);
 +--zen-tooltip-border: rgb(0 0 0 / 12%);
 +--zen-raised-button-background: rgb(255, 255, 255);
++--zen-raised-button-background-hover: rgb(240, 240, 242);
 +--zen-raised-button-background-bottom: rgb(246, 246, 246);
 +--zen-raised-button-foreground: rgb(0 0 0 / 80%);
 +--zen-raised-button-border: rgb(0 0 0 / 30%);

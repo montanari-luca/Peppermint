@@ -3,6 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 [DEFAULT]
+support-files = [
+  "head.js",
+]
 prefs = [
   "fission.autostart=false",
   "dom.ipc.processCount=1",

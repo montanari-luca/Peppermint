@@ -1,0 +1,31 @@
+--- a/zen/tests/folders/browser_folder_pin_to_folder.js
++++ b/zen/tests/folders/browser_folder_pin_to_folder.js
+@@ -74,6 +74,11 @@
+ 
+ add_setup(async function () {
+   gOriginalSpace = gZenWorkspaces.activeWorkspace;
++  // Peppermint gives a new space a container of its own. These tests are
++  // about spaces that share one.
++  await SpecialPowers.pushPrefEnv({
++    set: [["peppermint.spaces.isolate-new", false]],
++  });
+ });
+ 
+ add_task(async function test_Pin_Targets_Filter() {
+@@ -82,7 +87,6 @@
+   const work = await createSpace("Work", 1);
+   const locked = await createSpace("Locked");
+   const here = await createFolderIn(home, "Here");
+-  const live = await createFolderIn(home, "Live", { isLiveFolder: true });
+   const there = await createFolderIn(other, "There");
+   const workFolder = await createFolderIn(work, "Work Folder");
+   const secret = await createFolderIn(locked, "Secret");
+@@ -113,7 +117,7 @@
+   );
+ 
+   isSpaceLocked.restore();
+-  await cleanUp([here, live, there, workFolder, secret], [tab, containerTab]);
++  await cleanUp([here, there, workFolder, secret], [tab, containerTab]);
+ });
+ 
+ add_task(async function test_Pin_Target_Label() {

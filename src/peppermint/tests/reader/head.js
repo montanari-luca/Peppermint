@@ -13,6 +13,23 @@ const Availability = ChromeUtils.importESModule(
   "moz-src:///peppermint/reader/PeppermintReaderAvailability.sys.mjs"
 );
 
+const { OSKeyStoreTestUtils } = ChromeUtils.importESModule(
+  "resource://testing-common/OSKeyStoreTestUtils.sys.mjs"
+);
+
+// Opening a note reaches the OS keystore. A throwaway store keeps the tests
+// off the real keychain item, whose access prompt cannot be answered in a
+// headless run.
+add_setup(function isolateNotesKeyStore() {
+  OSKeyStoreTestUtils.setup();
+  registerCleanupFunction(async () => {
+    ChromeUtils.importESModule(
+      "resource:///modules/zen/notepad/ZenNotepadStore.sys.mjs"
+    ).lockNotes();
+    await OSKeyStoreTestUtils.cleanup();
+  });
+});
+
 const FIXTURES = getRootDirectory(gTestPath).replace(
   "chrome://mochitests/content",
   "https://example.com"

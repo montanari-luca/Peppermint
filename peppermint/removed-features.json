@@ -84,7 +84,9 @@
     "live-folders": {
       "title": "Live Folders",
       "paths": [
-        "zen/live-folders/"
+        "zen/live-folders/",
+        "zen/integrations/providers/GithubPullIntegration.sys.mjs",
+        "zen/integrations/providers/ZenGithubPulls.sys.mjs"
       ],
       "references": [
         "ZenLiveFoldersManager",
@@ -93,12 +95,16 @@
         "browser/zen-live-folders.ftl",
         "cmd_zenNewLiveFolder",
         "context_zenLiveFolderOptions",
-        "zen-panel-ui-live-folder-create"
+        "zen-panel-ui-live-folder-create",
+        "GithubPullIntegration.sys.mjs",
+        "ZenGithubPulls.sys.mjs"
       ],
       "modules": [
         "resource:///modules/zen/ZenLiveFoldersManager.sys.mjs",
         "resource:///modules/zen/ZenLiveFoldersUI.sys.mjs",
-        "resource:///modules/zen/ZenLiveFolder.sys.mjs"
+        "resource:///modules/zen/ZenLiveFolder.sys.mjs",
+        "resource:///modules/zen/integrations/GithubPullIntegration.sys.mjs",
+        "resource:///modules/zen/integrations/ZenGithubPulls.sys.mjs"
       ],
       "globals": [
         "gZenLiveFoldersUI"
@@ -117,7 +123,8 @@
       ],
       "ftlFiles": [
         "browser/zen-live-folders.ftl"
-      ]
+      ],
+      "integrationNote": "Zen's GitHub pull request integration only shows what a GitHub live folder fetched, so it goes with Live Folders; the other integrations stay."
     },
     "mods": {
       "title": "Zen Mods",

@@ -1,40 +1,40 @@
 --- a/browser/components/urlbar/content/UrlbarShared.mjs
 +++ b/browser/components/urlbar/content/UrlbarShared.mjs
-@@ -178,6 +178,7 @@
+@@ -189,6 +189,7 @@
      // It may or may not be an origin.
-     POSSIBLE_ORIGIN_BUT_SEARCH_ALLOWED: 12,
-     RESTRICT_WORKSPACE: 13,
-+    RESTRICT_SNIPPET: 14,
+     POSSIBLE_ORIGIN_BUT_SEARCH_ALLOWED: 10,
+     RESTRICT_WORKSPACE: 11,
++    RESTRICT_SNIPPET: 12,
    }),
  
    /**
-@@ -197,7 +198,8 @@
+@@ -206,7 +207,8 @@
+     TAG: "+",
+     OPENPAGE: "%",
      SEARCH: "?",
-     TITLE: "#",
-     URL: "$",
 -    ACTION: ">",
 +    ACTION: "§",
 +    SNIPPET: ">",
      WORKSPACE: "`",
    }),
  
-@@ -246,6 +248,7 @@
-     ACTIONS: 8,
+@@ -256,6 +258,7 @@
      ZEN_ACTIONS: 9,
      WORKSPACES: 10,
-+    SNIPPETS: 11,
+     ZEN_SITE_SEARCH: 11,
++    SNIPPETS: 12,
    }),
  
    // Results are categorized into groups to help the muxer compose them.  See
-@@ -283,6 +286,7 @@
-     TAIL_SUGGESTION: "tailSuggestion",
+@@ -294,6 +297,7 @@
+     TEMPORAL_SUGGESTION: "temporalSuggestion",
      ZEN_ACTION: "zenAction",
      ZEN_WORKSPACE: "zenWorkspace",
 +    ZEN_SNIPPET: "zenSnippet",
    }),
  
    // Defines provider types.
-@@ -476,6 +480,14 @@
+@@ -500,6 +504,14 @@
          telemetryLabel: "workspaces",
          uiLabel: "urlbar-search-mode-workspaces",
        },
@@ -49,7 +49,7 @@
      ]);
    },
  
-@@ -494,6 +506,7 @@
+@@ -518,6 +530,7 @@
        keys.push(this.RESTRICT_TOKENS.ACTION);
      }
      keys.push(this.RESTRICT_TOKENS.WORKSPACE);
@@ -57,16 +57,16 @@
      return new Set(keys);
    },
  
-@@ -1089,6 +1102,8 @@
+@@ -1130,6 +1143,8 @@
              return UrlbarShared.RESULT_GROUP.ZEN_WORKSPACE;
            }
            return UrlbarShared.RESULT_GROUP.ZEN_ACTION;
 +        case "ZenUrlbarProviderSnippets":
 +          return UrlbarShared.RESULT_GROUP.ZEN_SNIPPET;
+         case "ZenUrlbarProviderSiteSearch":
+           return UrlbarShared.RESULT_GROUP.HEURISTIC_FALLBACK;
          case "UrlbarProviderOmnibox":
-           return UrlbarShared.RESULT_GROUP.HEURISTIC_OMNIBOX;
-         case "UrlbarProviderRestrictKeywordsAutofill":
-@@ -1114,6 +1129,8 @@
+@@ -1157,6 +1172,8 @@
      }
  
      switch (result.providerName) {

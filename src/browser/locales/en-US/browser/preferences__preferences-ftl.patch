@@ -1,6 +1,8 @@
+diff --git a/browser/locales/en-US/browser/preferences/preferences.ftl b/browser/locales/en-US/browser/preferences/preferences.ftl
+index 7556518dda..363485ef41 100644
 --- a/browser/locales/en-US/browser/preferences/preferences.ftl
 +++ b/browser/locales/en-US/browser/preferences/preferences.ftl
-@@ -618,7 +618,7 @@ download-always-ask-where2 =
+@@ -605,7 +605,7 @@ download-always-ask-where2 =
      .label = Ask where to save files before downloading
      .accesskey = A
  download-private-browsing-delete2 =
@@ -8,8 +10,8 @@
 +    .label = Delete ghost window downloads on close
      .accesskey = D
  
- applications-header = Applications
-@@ -1040,11 +1040,11 @@ search-show-search-term-option-2 =
+ ## Downloads - Files and applications
+@@ -994,11 +994,11 @@ search-show-search-term-option-2 =
      .label = Show search terms in the address bar on results pages
  
  search-separate-default-engine-2 =
@@ -23,7 +25,7 @@
  
  # "Navigation" here means moving around within the address bar and its results
  # list, not navigation to the address bar.
-@@ -1076,7 +1076,7 @@ search-show-suggestions-above-history-option-2 =
+@@ -1030,7 +1030,7 @@ search-show-suggestions-above-history-option-2 =
      .label = Show search suggestions before browsing history in address bar results
  
  search-show-suggestions-private-windows-2 =
@@ -32,7 +34,7 @@
  
  search-suggestions-cant-show-2 =
      .message = Search suggestions will not be shown in location bar results because you have configured { -brand-short-name } to never remember history.
-@@ -1793,7 +1793,7 @@ history-remember-option-all2 =
+@@ -1630,7 +1630,7 @@ history-remember-option-all2 =
      .label = Remember history
  history-remember-option-never2 =
      .label = Never remember history
@@ -41,7 +43,7 @@
  history-remember-option-custom2 =
      .label = Customize history
  
-@@ -1803,14 +1803,14 @@ history-remember-description4 =
+@@ -1640,14 +1640,14 @@ history-remember-description4 =
  
  history-dontremember-description4 =
      .aria-label = { history-group.label }
@@ -58,20 +60,7 @@
      .accesskey = p
  
  history-remember-browser-option =
-@@ -1955,10 +1955,10 @@ content-blocking-etp-strict-desc = Stronger protection, but may cause some sites
- content-blocking-etp-custom-desc = Choose which trackers and scripts to block.
- content-blocking-etp-blocking-desc = { -brand-short-name } blocks the following:
- 
--content-blocking-private-windows = Tracking content in Private Windows
-+content-blocking-private-windows = Tracking content in Ghost Windows
- content-blocking-cross-site-cookies-in-all-windows2 = Cross-site cookies in all windows
- content-blocking-cross-site-tracking-cookies = Cross-site tracking cookies
--content-blocking-all-cross-site-cookies-private-windows = Cross-site cookies in Private Windows
-+content-blocking-all-cross-site-cookies-private-windows = Cross-site cookies in Ghost Windows
- content-blocking-isolate-cross-site-cookies = Isolate cross-site cookies
- content-blocking-social-media-trackers = Social media trackers
- content-blocking-all-cookies = All cookies
-@@ -2012,7 +2012,7 @@ content-blocking-tracking-protection-option-all-windows =
+@@ -1751,7 +1751,7 @@ content-blocking-tracking-protection-option-all-windows =
    .label = In all windows
    .accesskey = A
  content-blocking-option-private =
@@ -79,8 +68,8 @@
 +  .label = Only in ghost windows
    .accesskey = p
  
- content-blocking-cookies-label =
-@@ -2245,7 +2245,7 @@ httpsonly-radio-enabled =
+ ## Privacy Section - Permissions
+@@ -2017,7 +2017,7 @@ httpsonly-radio-enabled =
      .label = Enable HTTPS-Only Mode in all windows
  
  httpsonly-radio-enabled-pbm =

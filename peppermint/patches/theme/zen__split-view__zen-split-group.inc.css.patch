@@ -1,32 +1,27 @@
 --- a/zen/split-view/zen-split-group.inc.css
 +++ b/zen/split-view/zen-split-group.inc.css
-@@ -130,11 +130,13 @@
-     }
- 
-     & .tab-close-button,
-+    & .tab-split-button,
-     & .tab-reset-button {
+@@ -134,7 +134,8 @@
        display: none !important;
      }
  
--    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
-+    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button,
-+    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([pinned]:not([pending])) .tab-split-button {
+-    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button {
++    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button,
++    :root[zen-sidebar-expanded='true'] & > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-split-button {
        display: block !important;
        visibility: collapse !important;
  
-@@ -143,7 +145,8 @@
+@@ -143,7 +144,8 @@
      }
  
      @container browser-tab (min-width: 70px) {
--      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button {
-+      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-close-button,
-+      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([pinned]:not([pending])) .tab-split-button {
+-      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button {
++      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-close-button,
++      :root[zen-sidebar-expanded='true'] &:hover > .tabbrowser-tab:not([zen-essential]):not([pinned]:not([pending])) .tab-split-button {
          visibility: visible !important;
        }
      }
-@@ -180,7 +183,8 @@
-   margin: 2px 0 0 0 !important;
+@@ -179,7 +181,8 @@
+   margin: 0 !important;
  }
  
 -tab-group[split-view-group] .tab-close-button {
@@ -35,3 +30,11 @@
    display: block;
    visibility: visible;
  }
+@@ -441,6 +444,7 @@
+   }
+ 
+   & .tab-close-button,
++  & .tab-split-button,
+   & .tab-reset-button {
+     display: none !important;
+   }
