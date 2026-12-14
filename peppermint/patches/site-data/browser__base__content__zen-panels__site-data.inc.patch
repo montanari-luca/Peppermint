@@ -5,11 +5,11 @@
                          command="Browser:Screenshot"
                          flex="1" />
 -        <toolbarbutton id="zen-site-data-header-boost"
--                        class="zen-squircle-before"
+-                        class="zen-squircle-before zen-raised-button"
 -                        data-l10n-id="zen-site-data-header-boost"
 -                        flex="1" />
          <toolbarbutton id="zen-site-data-header-bookmark"
-                         class="zen-squircle-before"
+                         class="zen-squircle-before zen-raised-button"
                          data-l10n-id="zen-site-data-header-bookmark"
 @@ -77,13 +73,29 @@
                          data-l10n-id="unified-extensions-manage-extensions"

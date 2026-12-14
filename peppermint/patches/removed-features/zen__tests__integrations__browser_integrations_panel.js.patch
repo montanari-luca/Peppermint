@@ -1,0 +1,95 @@
+--- a/zen/tests/integrations/browser_integrations_panel.js
++++ b/zen/tests/integrations/browser_integrations_panel.js
+@@ -751,62 +751,6 @@
+   await closePanel();
+ });
+ 
+-add_task(async function test_panel_shows_a_pull_request() {
+-  const ui = gZenIntegrationsUI;
+-  const tab = addPullTab();
+-  const integration = ZenIntegrationsManager.integrationFor(tab);
+-  registerCleanupFunction(() => forgetContext(integration.contextKey));
+-
+-  fakeGithubLiveFolder([
+-    {
+-      ...pullItem(
+-        dashboardPull(42, {
+-          id: "PR_42",
+-          title: "gh-1058: Stay in the current space",
+-          author: "lolcatatonia",
+-        })
+-      ),
+-      avatarUrl: "",
+-    },
+-  ]);
+-  await ZenIntegrationsManager.refresh(integration, { force: true });
+-  await openPanelFor(tab);
+-  const card = ui.panel.querySelector(".zen-integrations-pull");
+-  Assert.ok(card, "The pull request card is drawn");
+-  Assert.equal(card.localName, "button");
+-  Assert.equal(
+-    card.querySelector(".zen-integrations-pull-title").textContent,
+-    "gh-1058: Stay in the current space"
+-  );
+-  Assert.ok(
+-    !card.querySelector(".zen-integrations-pull-avatar"),
+-    "No avatar without a URL for one"
+-  );
+-  Assert.ok(
+-    card
+-      .querySelector(".zen-integrations-pull-meta")
+-      .textContent.includes("lolcatatonia")
+-  );
+-  Assert.equal(
+-    card.querySelector(".zen-integrations-pull-status").dataset.l10nId,
+-    "zen-integrations-pull-open"
+-  );
+-  Assert.ok(
+-    card
+-      .querySelector(".zen-integrations-pull-meta")
+-      .textContent.includes("#42")
+-  );
+-  Assert.ok(
+-    ui.panel.querySelector(".zen-integrations-compose").hidden,
+-    "Nothing to compose"
+-  );
+-  Assert.ok(
+-    ui.panel.querySelector(".zen-integrations-settings").hidden,
+-    "And no options, there is nothing to set"
+-  );
+-  await closePanel();
+-});
+-
+ add_task(async function test_hovering_another_tab_reopens_the_panel() {
+   const ui = gZenIntegrationsUI;
+   const first = addCalendarTab("https://calendar.google.com/calendar/u/11/r");
+@@ -856,29 +800,6 @@
+   await closePanel();
+ });
+ 
+-add_task(async function test_no_panel_for_a_pull_request_without_data() {
+-  const ui = gZenIntegrationsUI;
+-  const tab = addPullTab("https://github.com/zen-browser/desktop/pull/99");
+-  const integration = ZenIntegrationsManager.integrationFor(tab);
+-  registerCleanupFunction(() => forgetContext(integration.contextKey));
+-
+-  await ZenIntegrationsManager.refresh(integration, { force: true });
+-  Assert.deepEqual(
+-    ZenIntegrationsManager.status(integration.contextKey).items,
+-    []
+-  );
+-  await settleLayout();
+-  hoverTab(tab);
+-  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
+-  await new Promise(resolve => setTimeout(resolve, 300));
+-  Assert.equal(
+-    ui.panel.state,
+-    "closed",
+-    "Until the live folder has fetched the pull request, hovering shows nothing"
+-  );
+-  leaveTab();
+-});
+-
+ add_task(async function test_join_button_shows_before_the_meeting() {
+   const ui = gZenIntegrationsUI;
+   const tab = addCalendarTab("https://calendar.google.com/calendar/u/13/r");

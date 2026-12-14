@@ -1,17 +1,24 @@
 --- a/zen/urlbar/ZenSiteDataPanel.sys.mjs
 +++ b/zen/urlbar/ZenSiteDataPanel.sys.mjs
-@@ -13,7 +13,9 @@
+@@ -13,7 +13,8 @@
  
  ChromeUtils.defineESModuleGetters(lazy, {
    FeatureCallout: "resource:///modules/asrouter/FeatureCallout.sys.mjs",
 -  gZenBoostsManager: "resource:///modules/zen/boosts/ZenBoostsManager.sys.mjs",
 +  gZenCookieConsent:
 +    "resource:///modules/zen/cookieconsent/ZenCookieConsentManager.sys.mjs",
+   isDeveloperModeAllowed:
+     "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+   isDeveloperModeUnlocked:
+@@ -22,6 +23,7 @@
+     "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
+   setDeveloperModeAllowed:
+     "resource:///modules/zen/browsertoolbar/ZenBrowserToolbar.sys.mjs",
 +  webrtcUI: "resource:///modules/webrtcUI.sys.mjs",
  });
  
  export class nsZenSiteDataPanel {
-@@ -49,7 +51,6 @@
+@@ -58,7 +60,6 @@
      const button = this.window.MozXULElement.parseXULToFragment(`
        <box id="zen-site-data-icon-button" role="button" align="center" class="identity-box-button" delegatesanchor="true">
          <image />
@@ -19,7 +26,7 @@
        </box>
      `);
      this.anchor = button.querySelector("#zen-site-data-icon-button");
-@@ -66,7 +67,6 @@
+@@ -75,7 +76,6 @@
        .getElementById("nav-bar")
        .setAttribute("addon-webext-overflowbutton", "zen-site-data-icon-button");
  
@@ -27,7 +34,7 @@
      this.#initEventListeners();
      this.#initBrowserListeners();
      this.#initUnifiedExtensionsManageHook();
-@@ -81,10 +81,14 @@
+@@ -90,10 +90,14 @@
      this.document
        .getElementById("zen-site-data-settings-more")
        .addEventListener("click", this);
@@ -43,7 +50,7 @@
        "zen-site-data-header-bookmark",
        "zen-site-data-security-info",
        "zen-site-data-actions",
-@@ -99,89 +103,17 @@
+@@ -108,89 +112,17 @@
    }
  
    #initBrowserListeners() {
@@ -139,7 +146,7 @@
    #initContextMenuEventListener() {
      const kCommands = {
        context_zenClearSiteData: event => {
-@@ -231,130 +163,61 @@
+@@ -240,130 +172,61 @@
  
    #preparePanel() {
      this.#resetSiteOptionsList();
@@ -311,7 +318,7 @@
    }
  
    #setAddonsOverflow() {
-@@ -389,17 +252,6 @@
+@@ -398,17 +261,6 @@
        );
      }
      {
@@ -329,7 +336,7 @@
        const button = this.document.getElementById(
          "zen-site-data-header-bookmark"
        );
-@@ -440,8 +292,6 @@
+@@ -449,8 +301,6 @@
        "zen-site-data-settings-list"
      );
      settingsList.innerHTML = "";
@@ -338,7 +345,7 @@
    }
  
    #setSiteSecurityInfo() {
-@@ -618,6 +468,45 @@
+@@ -643,6 +493,45 @@
      section.hidden = !list.childElementCount;
    }
  
@@ -384,7 +391,7 @@
    #getPermissionStateLabelId(permission) {
      const { SitePermissions } = this.window;
      switch (permission.state) {
-@@ -691,10 +580,7 @@
+@@ -716,10 +605,7 @@
        "class",
        "zen-permission-popup-permission-state-label"
      );
@@ -396,7 +403,7 @@
      labelContainer.appendChild(stateLabel);
  
      container.appendChild(img);
-@@ -723,13 +609,6 @@
+@@ -748,13 +634,6 @@
          this.window.gIdentityHandler._openPopup(event);
          break;
        }
@@ -410,7 +417,7 @@
        case "zen-site-data-actions": {
          const button = this.document.getElementById("zen-site-data-actions");
          const popup = this.document.getElementById("zenSiteDataActions");
-@@ -776,6 +655,24 @@
+@@ -801,6 +680,24 @@
    #onPermissionClick(label) {
      const { SitePermissions, gBrowser } = this.window;
      const permission = label._permission;
@@ -435,7 +442,7 @@
  
      let newState;
      switch (permission.state) {
-@@ -821,38 +718,11 @@
+@@ -851,38 +748,11 @@
      }
    }
  
@@ -477,7 +484,7 @@
      const id = event.target.id;
      switch (id) {
        case "zen-site-data-manage-addons": {
-@@ -911,6 +781,15 @@
+@@ -945,6 +815,15 @@
        case "command":
          this.#onCommandEvent(event);
          break;

@@ -1,0 +1,24 @@
+--- a/zen/common/styles/zen-buttons.css
++++ b/zen/common/styles/zen-buttons.css
+@@ -117,12 +117,18 @@
+     will-change: transform;
+ 
+     @media (-moz-platform: macos) {
+-      background: linear-gradient(to bottom, light-dark(rgb(255, 255, 255), rgb(34, 34, 34)), light-dark(rgb(246, 246, 246), rgb(21, 21, 21)));
++      background: linear-gradient(
++        to bottom,
++        var(--zen-raised-button-background, rgb(255, 255, 255)),
++        var(--zen-raised-button-background-bottom, rgb(246, 246, 246))
++      );
+ 
+-      box-shadow: var(--zen-site-data-header-button-shadow);
++      box-shadow:
++        0 2px 4px rgba(0, 0, 0, 0.1),
++        inset 0 1px 0 var(--zen-raised-button-inset, transparent);
+       border-radius: var(--zen-border-radius-6);
+       corner-shape: superellipse(var(--zen-squircle-value));
+-      border: 0.5px solid var(--zen-site-data-header-button-border-color);
++      border: 0.5px solid var(--zen-raised-button-border, rgba(0, 0, 0, 0.3));
+     }
+ 
+     @media not (-moz-platform: macos) {
