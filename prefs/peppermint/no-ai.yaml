@@ -31,11 +31,18 @@
 - name: browser.smartwindow.agent.toolbar.enabled
   value: false
 
+- name: browser.smartwindow.agent.suggestions.enabled
+  value: false
+
 - name: browser.smartwindow.autoTabGrouping.enabled
   value: false
 
 # Would download the grouping models ahead of use.
 - name: browser.smartwindow.autoTabGrouping.preloadModels
+  value: false
+
+# Its first run would pick an AI model on its own.
+- name: browser.smartwindow.firstrun.singlePageWithAutoModel
   value: false
 
 - name: browser.smartwindow.location.enabled
