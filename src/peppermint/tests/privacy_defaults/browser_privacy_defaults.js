@@ -40,6 +40,10 @@ add_task(async function test_opt_in_defaults() {
     0,
     "Spelling is not checked as you type"
   );
+  Assert.ok(
+    !defaults.getBoolPref("zen.integrations.enabled"),
+    "Pinned tabs do not fetch Gmail, Calendar, Figma or Notion previews"
+  );
 });
 
 // Memory and disk defaults (prefs/peppermint/additions.yaml).

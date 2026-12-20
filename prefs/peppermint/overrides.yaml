@@ -25,6 +25,13 @@
   value: true
 
 
+# --- zen/integrations.yaml
+
+# Off by default: Peppermint's settings have no switch for them (about:config only).
+- name: zen.integrations.enabled
+  value: false
+
+
 # --- zen/session-store.yaml
 
 - name: zen.session-store.log
