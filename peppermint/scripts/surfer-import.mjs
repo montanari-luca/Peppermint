@@ -31,6 +31,11 @@
  * Rewritten patches are listed in peppermint/compat-patches.txt. After an
  * upstream merge, take upstream's version of those files and run
  * `npm run import`; the wrapper regenerates them.
+ *
+ * Before Surfer runs, every engine file that a src/ patch deleted or changed
+ * since the last import touched goes back to Firefox's copy (see
+ * staleTargets() in lib.mjs), so a deleted patch leaves nothing behind and a
+ * changed one is applied as it is instead of being rewritten.
  */
 
 import { spawnSync } from "node:child_process";
@@ -43,16 +48,20 @@ import {
   listFiles,
   createdFiles,
   parseHunks,
+  patchRecords,
   patchesDir,
   root,
   runPatch,
   splitCreated,
   srcDir,
+  staleTargets,
   tmpDir,
 } from "./lib.mjs";
 
 const listFile = path.join(root, "peppermint", "compat-patches.txt");
 const reportFile = path.join(root, ".dotbuild", "peppermint-compat-report.json");
+// The src/ patches of the last import that succeeded (see staleTargets()).
+const recordFile = path.join(root, ".dotbuild", "peppermint-src-patches.json");
 const MAX_ROUNDS = 60;
 
 const engineVersion = JSON.parse(fs.readFileSync(path.join(root, "surfer.json"), "utf8")).version.version;
@@ -474,6 +483,70 @@ const rewritten = new Set(
     : []
 );
 
+function currentRecords() {
+  return patchRecords(
+    listFiles(srcDir, f => f.endsWith(".patch")).map(file => ({
+      rel: path.relative(root, file).split(path.sep).join("/"),
+      text: fs.readFileSync(file, "utf8"),
+    }))
+  );
+}
+
+/** The last import's records, or, before the first one, previousRef()'s. */
+function previousRecords() {
+  if (fs.existsSync(recordFile)) {
+    return JSON.parse(fs.readFileSync(recordFile, "utf8"));
+  }
+  const ref = previousRef();
+  if (!ref) {
+    return {};
+  }
+  const names = (runGit("ls-tree", "-r", "--name-only", ref, "--", "src").stdout ?? "")
+    .split("\n")
+    .filter(name => name.endsWith(".patch"));
+  return patchRecords(names.map(rel => ({ rel, text: gitText(`${ref}:${rel}`) ?? "" })));
+}
+
+/**
+ * Puts every engine file a deleted or changed src/ patch touched back to
+ * Firefox's copy (or removes it, when the patch created it), so Surfer
+ * applies today's patches to it from scratch.
+ */
+function resetStaleTargets() {
+  const stale = staleTargets(previousRecords(), currentRecords());
+  if (!stale.length) {
+    return;
+  }
+  const inFirefox = new Set(
+    (spawnSync("git", ["ls-tree", "-r", "--name-only", "HEAD", "--", ...stale], {
+      cwd: engineDir,
+      encoding: "utf8",
+      maxBuffer: 1 << 28,
+    }).stdout ?? "")
+      .split("\n")
+      .filter(Boolean)
+  );
+  const tracked = stale.filter(file => inFirefox.has(file));
+  if (tracked.length) {
+    const checkout = spawnSync("git", ["checkout", "HEAD", "--", ...tracked], {
+      cwd: engineDir,
+      encoding: "utf8",
+    });
+    if (checkout.status !== 0) {
+      throw new Error(`surfer-import: could not reset ${tracked.join(", ")}:\n${checkout.stderr}`);
+    }
+  }
+  for (const file of stale.filter(f => !inFirefox.has(f))) {
+    fs.rmSync(path.join(engineDir, file), { force: true });
+  }
+  console.log(
+    `surfer-import: reset ${stale.length} engine files that changed or removed patches touched:\n` +
+      stale.map(file => `  ${file}`).join("\n")
+  );
+}
+
+resetStaleTargets();
+
 const cleared = new Set();
 for (let round = 0; round < MAX_ROUNDS; round++) {
   const { ok, output } = runSurfer();
@@ -484,6 +557,8 @@ for (let round = 0; round < MAX_ROUNDS; round++) {
       process.exit(1);
     }
     fs.writeFileSync(listFile, [...rewritten].sort().join("\n") + (rewritten.size ? "\n" : ""));
+    fs.mkdirSync(path.dirname(recordFile), { recursive: true });
+    fs.writeFileSync(recordFile, `${JSON.stringify(currentRecords(), null, 1)}\n`);
     console.log(`surfer-import: done, ${rewritten.size} patches adapted to this engine`);
     writeReport();
     process.exit(0);

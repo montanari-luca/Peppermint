@@ -138,3 +138,23 @@ test("new files, binary ones too, are carried over and never adapted", () => {
   assert.match(created, /GIT binary patch/);
   assert.deepEqual(createdFiles(CREATING).sort(), ["img/new.png", "new.js"]);
 });
+
+test("files of deleted or changed src patches are reset before an import", async () => {
+  const { patchRecords, staleTargets } = await import("../lib.mjs");
+  const edit = (file, line) =>
+    `diff --git a/${file} b/${file}\n--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n-a\n+${line}\n`;
+  const created = "diff --git a/img/new.png b/img/new.png\nnew file mode 100644\nGIT binary patch\n";
+  const previous = patchRecords([
+    { rel: "src/kept.patch", text: edit("kept.js", "b") },
+    { rel: "src/changed.patch", text: edit("changed.js", "b") },
+    { rel: "src/deleted.patch", text: edit("Info.plist.in", "b") + created },
+  ]);
+  const current = patchRecords([
+    { rel: "src/kept.patch", text: edit("kept.js", "b") },
+    { rel: "src/changed.patch", text: edit("changed.js", "c") },
+    { rel: "src/added.patch", text: edit("added.js", "b") },
+  ]);
+  assert.deepEqual(previous["src/deleted.patch"].targets, ["Info.plist.in", "img/new.png"]);
+  assert.deepEqual(staleTargets(previous, current), ["Info.plist.in", "changed.js", "img/new.png"]);
+  assert.deepEqual(staleTargets(current, current), []);
+});

@@ -213,6 +213,46 @@ export function createdFiles(text) {
   ];
 }
 
+/**
+ * @param {{rel: string, text: string}[]} patches
+ * @returns {Record<string, {hash: string, targets: string[]}>} Each patch's
+ *   hash and the engine files it edits or creates (binary ones included), by
+ *   path.
+ */
+export function patchRecords(patches) {
+  const records = {};
+  for (const { rel, text } of patches) {
+    const targets = new Set([
+      ...[...text.matchAll(/^\+\+\+ b\/(\S+)/gm)].map(m => m[1]),
+      ...[...text.matchAll(/^diff --git a\/\S+ b\/(\S+)/gm)].map(m => m[1]),
+    ]);
+    records[rel] = {
+      hash: crypto.createHash("sha1").update(text).digest("hex"),
+      targets: [...targets].sort(),
+    };
+  }
+  return records;
+}
+
+/**
+ * Surfer re-applies a patch by reversing its current version first, so the
+ * edits of a patch upstream deleted stay in engine/, and a patch upstream
+ * changed cannot be reversed and looks as if it no longer fits the engine.
+ *
+ * @returns {string[]} The engine files to put back to Firefox's copy before
+ *   Surfer runs: every file a patch that is gone or changed since `previous`
+ *   edited or created. Surfer then applies the patches that edit them now.
+ */
+export function staleTargets(previous, current) {
+  const files = new Set();
+  for (const [rel, old] of Object.entries(previous)) {
+    if (current[rel]?.hash !== old.hash) {
+      old.targets.forEach(file => files.add(file));
+    }
+  }
+  return [...files].sort();
+}
+
 export function patchName(engineRelPath) {
   return engineRelPath.split("/").join("__") + ".patch";
 }
