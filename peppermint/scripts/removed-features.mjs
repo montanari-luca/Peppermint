@@ -188,6 +188,48 @@ export function findViolations(manifest = loadManifest()) {
       }
     }
   }
+  // zen/tests/ may name removed features, but a test the build still runs
+  // must not load one of their files: in automation a missing resource or
+  // chrome URL is a MOZ_CRASH that takes the whole suite down. Lazy getters
+  // only load when a test uses them, so only eager loads count.
+  const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const urls = features.flatMap(([id, feature]) =>
+    [...(feature.modules ?? []), ...feature.references]
+      .filter(reference => /^(resource|chrome|moz-src):\/\//.test(reference))
+      .map(reference => ({
+        id,
+        reference,
+        loads: new RegExp(
+          `(?:\\b(?:importESModule|import|loadSubScript)\\s*\\(|\\bfrom)\\s*["'\`]${escape(reference)}`
+        ),
+      }))
+  );
+  for (const [, name, kind] of zenTests.matchAll(/"([^"]+)\/(browser|xpcshell|mochitest)\.toml"/g)) {
+    const suite = `zen/tests/${name}`;
+    const runs = new Set();
+    for (const section of built(`${suite}/${kind}.toml`).split(/^(?=\[")/m)) {
+      const test = /^\["([^"]+)"\]/.exec(section)?.[1];
+      if (test && !/^disabled\s*=/m.test(section)) {
+        runs.add(test);
+      }
+    }
+    for (const file of listFiles(path.join(srcDir, suite), f => /\.m?js$/.test(f))) {
+      const rel = path.relative(srcDir, file).split(path.sep).join("/");
+      const inSuite = rel.slice(suite.length + 1);
+      if (/^(browser|test)_/.test(path.basename(rel)) && !runs.has(inSuite)) {
+        continue;
+      }
+      const text = built(rel);
+      const found = new Set();
+      for (const { id, reference, loads } of urls) {
+        if (!found.has(id) && loads.test(text)) {
+          found.add(id);
+          violations.push(`${rel}: loads "${reference}" (${id})`);
+        }
+      }
+    }
+  }
+
   const boosts = built("zen/boosts/moz.build");
   for (const packaged of ["EXTRA_JS_MODULES", "FINAL_TARGET_FILES.actors"]) {
     if (boosts.includes(packaged)) {

@@ -1,6 +1,6 @@
 --- a/zen/spaces/ZenGradientGenerator.mjs
 +++ b/zen/spaces/ZenGradientGenerator.mjs
-@@ -139,6 +139,27 @@
+@@ -271,6 +271,27 @@
  });
  
  const EXPLICIT_LIGHTNESS_TYPE = "explicit-lightness";
@@ -28,7 +28,7 @@
  const EXPLICIT_BLACKWHITE_TYPE = "explicit-black-white";
  
  /**
-@@ -162,6 +183,7 @@
+@@ -294,6 +315,7 @@
    );
  
    #linePath = `M 51.373 27.395 L 367.037 27.395`;
@@ -36,7 +36,7 @@
    #sinePath = `M 51.373 27.395 C 60.14 -8.503 68.906 -8.503 77.671 27.395 C 86.438 63.293 95.205 63.293 103.971 27.395 C 112.738 -8.503 121.504 -8.503 130.271 27.395 C 139.037 63.293 147.803 63.293 156.57 27.395 C 165.335 -8.503 174.101 -8.503 182.868 27.395 C 191.634 63.293 200.4 63.293 209.167 27.395 C 217.933 -8.503 226.7 -8.503 235.467 27.395 C 244.233 63.293 252.999 63.293 261.765 27.395 C 270.531 -8.503 279.297 -8.503 288.064 27.395 C 296.83 63.293 305.596 63.293 314.363 27.395 C 323.13 -8.503 331.896 -8.503 340.662 27.395 M 314.438 27.395 C 323.204 -8.503 331.97 -8.503 340.737 27.395 C 349.503 63.293 358.27 63.293 367.037 27.395`;
  
    #sinePoints = parseSinePath(this.#sinePath);
-@@ -861,7 +883,7 @@
+@@ -1056,7 +1078,7 @@
    }
  
    handlePanelCommand(event) {
@@ -45,29 +45,31 @@
      if (!target) {
        return;
      }
-@@ -869,7 +891,21 @@
+@@ -1064,9 +1086,23 @@
        case "PanelUI-zen-gradient-generator-color-custom-add":
          this.addCustomColor();
          break;
 +      case "PanelUI-zen-gradient-generator-reset-default":
 +        this.resetToDefaultTheme();
 +        break;
-+    }
-+  }
-+
+     }
+   }
+ 
 +  resetToDefaultTheme() {
 +    const workspace = this.workspaceBeingEdited;
 +    if (!workspace) {
 +      return;
-     }
++    }
 +    workspace.theme = nsZenThemePicker.getTheme();
 +    this.useAlgo = "analogous";
 +    gZenWorkspaces.saveWorkspace(workspace);
 +    this.onWorkspaceChange(workspace);
-   }
- 
++  }
++
    spawnDot(dotData, primary = false) {
-@@ -1384,7 +1420,10 @@
+     const dotPad = this.panel.querySelector(".zen-theme-picker-gradient");
+     const relativePosition = {
+@@ -1579,7 +1615,10 @@
    onOpacityChange(event) {
      this.currentOpacity = parseFloat(event.target.value);
      // If we reached a whole number (e.g., 0.1, 0.2, etc.), send a haptic feedback.
@@ -79,7 +81,7 @@
        Services.zen.playHapticFeedback();
        this._lastHapticFeedback = Math.round(this.currentOpacity * 10);
      }
-@@ -1682,22 +1721,10 @@
+@@ -1914,22 +1953,10 @@
      this.#currentLightness = themedColors[0]?.lightness ?? 50;
  
      if (themedColors.length === 0) {
@@ -106,7 +108,7 @@
      } else if (themedColors.length === 1) {
        return this.#getSingleRGBColor(themedColors[0], forToolbar);
      }
-@@ -1761,14 +1788,22 @@
+@@ -2000,14 +2027,22 @@
    }
  
    static getTheme(
@@ -131,7 +133,7 @@
        opacity,
        texture,
        textureType,
-@@ -1921,13 +1956,19 @@
+@@ -2163,13 +2198,19 @@
          return;
        }
  
@@ -152,8 +154,8 @@
          for (const dot of browser.gZenThemePicker.panel.querySelectorAll(
            ".zen-theme-picker-dot"
          )) {
-@@ -1973,7 +2014,9 @@
-         delete browser.gZenThemePicker.previousBackgroundOpacity;
+@@ -2208,7 +2249,9 @@
+         });
        }
  
 -      browser.gZenThemePicker.resetCustomColorList();
@@ -163,7 +165,7 @@
  
        browser.gZenThemePicker.currentOpacity = workspaceTheme.opacity ?? 0.5;
        browser.gZenThemePicker.currentTexture = workspaceTheme.texture ?? 0;
-@@ -1992,7 +2035,7 @@
+@@ -2227,7 +2270,7 @@
          "PanelUI-zen-gradient-generator-opacity"
        );
  
@@ -172,7 +174,7 @@
          let opacity = browser.gZenThemePicker.currentOpacity;
          const svg = browser.gZenThemePicker.sliderWavePath;
          /* eslint-disable no-unused-vars */
-@@ -2034,6 +2077,7 @@
+@@ -2269,6 +2312,7 @@
              : "url(#PanelUI-zen-gradient-generator-slider-wave-gradient)";
        }
  
@@ -180,15 +182,15 @@
        for (const button of browser.document.querySelectorAll(
          "#PanelUI-zen-gradient-generator-color-actions button"
        )) {
-@@ -2098,6 +2142,7 @@
+@@ -2333,6 +2377,7 @@
            }
          }
        }
 +      }
  
-       const gradient = browser.gZenThemePicker.getGradient(
-         workspaceTheme.gradientColors
-@@ -2113,10 +2158,12 @@
+       const cached = theme
+         ? null
+@@ -2355,10 +2400,12 @@
          );
        }
  
@@ -205,16 +207,16 @@
          }
        }
  
-@@ -2179,7 +2226,7 @@
+@@ -2421,7 +2468,7 @@
          }
        }
  
 -      if (!skipUpdate) {
 +      if (!skipUpdate && syncPicker) {
-         browser.gZenThemePicker.dots = [];
+         // Keep the array owned by the window whose picker is being updated.
+         browser.gZenThemePicker.dots.length = 0;
          browser.gZenThemePicker.recalculateDots(workspaceTheme.gradientColors);
-       }
-@@ -2396,12 +2443,28 @@
+@@ -2639,12 +2686,28 @@
  
    handlePanelOpen() {
      this.initThemePicker();
