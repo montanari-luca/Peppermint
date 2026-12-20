@@ -164,7 +164,7 @@
   },
   "allowedReferences": {
     "zen/@types/": "TypeScript declarations for editors; never built.",
-    "zen/tests/": "Zen's tests; the suites of removed features are unlisted, the rest never load these modules.",
+    "zen/tests/": "Zen's tests; the suites of removed features are unlisted, and peppermint/scripts/removed-features.mjs fails when a test the build still runs loads one of their files eagerly (overlays in peppermint/patches/tests take such tasks out).",
     "zen/zen.globals.mjs": "ESLint globals list only.",
     "zen/settings/": "Zen's own Settings window, which Peppermint keeps disabled.",
     "zen/share/ZenShareManager.mjs": "Its Little Zen getter only runs inside a Little Zen window, which can no longer open.",
