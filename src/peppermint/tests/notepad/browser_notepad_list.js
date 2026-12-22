@@ -152,7 +152,10 @@ add_task(async function test_notes_page() {
       search.dispatchEvent(new content.Event("input", { bubbles: true }));
     });
 
-    // Deleting asks twice.
+    // Deleting asks twice, and works without motion too.
+    await SpecialPowers.pushPrefEnv({
+      set: [["ui.prefersReducedMotion", 1]],
+    });
     const clickDelete = () =>
       SpecialPowers.spawn(browser, [], () => {
         [...content.document.querySelectorAll(".notes-item")]

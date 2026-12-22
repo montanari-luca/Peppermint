@@ -6,3 +6,5 @@
         content/browser/zen-styles/peppermint-sidebar.css                       (../../peppermint/common/peppermint-sidebar.css)
         content/browser/zen-styles/peppermint-idle.css                          (../../peppermint/common/peppermint-idle.css)
         content/browser/zen-styles/peppermint-motion.css                        (../../peppermint/common/peppermint-motion.css)
+        content/browser/zen-styles/peppermint-mint-page.css                     (../../peppermint/common/mint-page.css)
+        content/browser/peppermint-mint-page.mjs                                (../../peppermint/common/mint-page.mjs)

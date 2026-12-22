@@ -7,6 +7,11 @@
  * searches and removes them.
  */
 
+import {
+  removeRow,
+  rowsGone,
+} from "chrome://browser/content/peppermint-mint-page.mjs";
+
 const { STORE_CHANGED_TOPIC, clearRecords, listRecords, removeRecord } =
   ChromeUtils.importESModule(
     "moz-src:///peppermint/tab-archive/PeppermintTabArchiveStore.sys.mjs"
@@ -60,7 +65,7 @@ function startOfDay(time) {
 function iconButton(className, icon, l10nId) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `archive-icon-button ${className}`;
+  button.className = `mint-icon-button ${className}`;
   document.l10n.setAttributes(button, l10nId);
   const image = document.createElement("img");
   image.src = `${ICON_PATH}${icon}`;
@@ -71,11 +76,11 @@ function iconButton(className, icon, l10nId) {
 
 function buildRow(record) {
   const item = document.createElement("li");
-  item.className = "archive-item";
+  item.className = "mint-item archive-item";
   item.dataset.id = record.id;
 
   const link = document.createElement("a");
-  link.className = "archive-link";
+  link.className = "mint-link archive-link";
   link.href = record.url;
 
   const icon = document.createElement("img");
@@ -86,10 +91,10 @@ function buildRow(record) {
   const text = document.createElement("span");
   text.className = "archive-item-text";
   const title = document.createElement("span");
-  title.className = "archive-item-title";
+  title.className = "mint-item-title archive-item-title";
   title.textContent = record.title || record.url;
   const meta = document.createElement("span");
-  meta.className = "archive-item-meta";
+  meta.className = "mint-item-meta";
   const site = document.createElement("span");
   site.textContent = hostOf(record.url);
   const space = document.createElement("span");
@@ -115,7 +120,7 @@ function buildRow(record) {
   link.append(icon, text);
 
   const actions = document.createElement("span");
-  actions.className = "archive-item-actions";
+  actions.className = "mint-item-actions";
   actions.append(
     iconButton(
       "archive-restore",
@@ -123,7 +128,7 @@ function buildRow(record) {
       "peppermint-archive-restore-button"
     ),
     iconButton(
-      "archive-remove",
+      "mint-destructive archive-remove",
       "trash.svg",
       "peppermint-archive-remove-button"
     )
@@ -134,7 +139,7 @@ function buildRow(record) {
 
 function dayTitle(day, today) {
   const title = document.createElement("h2");
-  title.className = "archive-group-title";
+  title.className = "mint-section-title";
   if (day === today) {
     document.l10n.setAttributes(title, "peppermint-archive-group-today");
   } else if (day === today - DAY_MS) {
@@ -148,7 +153,7 @@ function dayTitle(day, today) {
 function buildGroups(visible) {
   if (kind == "snooze") {
     const list = document.createElement("ul");
-    list.className = "archive-list";
+    list.className = "mint-list";
     list.append(...visible.map(buildRow));
     return [list];
   }
@@ -164,7 +169,7 @@ function buildGroups(visible) {
   return [...byDay].map(([day, dayRecords]) => {
     const section = document.createElement("section");
     const list = document.createElement("ul");
-    list.className = "archive-list";
+    list.className = "mint-list";
     list.append(...dayRecords.map(buildRow));
     section.append(dayTitle(day, today), list);
     return section;
@@ -230,7 +235,9 @@ function render() {
 }
 
 async function load() {
-  records = isPrivate ? [] : await listRecords();
+  const listed = isPrivate ? [] : await listRecords();
+  await rowsGone();
+  records = listed;
   render();
 }
 
@@ -288,7 +295,7 @@ groups.addEventListener("click", event => {
     return;
   }
   if (event.target.closest(".archive-remove")) {
-    removeRecord(item.dataset.id);
+    removeRow(item, () => removeRecord(item.dataset.id));
   } else if (
     event.target.closest(".archive-restore") ||
     event.target.closest(".archive-link")

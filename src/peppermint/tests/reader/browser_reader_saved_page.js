@@ -79,8 +79,11 @@ add_task(async function test_saved_page_lists_opens_and_removes() {
     async () => (await listedTitles(browser)).length === 1,
     "The list is back"
   );
+  await SpecialPowers.pushPrefEnv({ set: [["ui.prefersReducedMotion", 0]] });
   await SpecialPowers.spawn(browser, [], () => {
-    content.document.querySelector(".saved-remove").click();
+    const row = content.document.querySelector(".saved-item");
+    row.querySelector(".saved-remove").click();
+    is(row.getAnimations().length, 1, "The row closes its gap");
   });
   await TestUtils.waitForCondition(
     async () => (await listedTitles(browser)).length === 0,

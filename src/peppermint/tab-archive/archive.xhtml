@@ -15,50 +15,54 @@
     />
     <link
       rel="stylesheet"
+      href="chrome://browser/content/zen-styles/peppermint-mint-page.css"
+    />
+    <link
+      rel="stylesheet"
       href="chrome://browser/content/zen-styles/peppermint-archive.css"
     />
     <script src="chrome://browser/content/zenThemeModifier.js"></script>
   </head>
   <body>
-    <main class="archive">
-      <header class="archive-header">
-        <h1 class="archive-title" data-l10n-id="peppermint-archive-title"></h1>
+    <main class="mint-page">
+      <header class="mint-header">
+        <h1 class="mint-title" data-l10n-id="peppermint-archive-title"></h1>
         <input
           type="search"
           id="archive-search"
-          class="archive-search"
+          class="mint-search"
           data-l10n-id="peppermint-archive-search"
         />
         <button
           type="button"
           id="archive-clear"
-          class="archive-text-button"
+          class="mint-button"
           data-l10n-id="peppermint-archive-clear-all"
           hidden="hidden"
         ></button>
       </header>
       <nav
         id="archive-tabs"
-        class="archive-tabs"
+        class="mint-pills archive-tabs"
         data-l10n-id="peppermint-archive-tabs"
       >
         <button
           type="button"
-          class="archive-tab"
+          class="mint-pill archive-tab"
           data-kind="archive"
           aria-pressed="true"
         ></button>
         <button
           type="button"
-          class="archive-tab"
+          class="mint-pill archive-tab"
           data-kind="snooze"
           aria-pressed="false"
         ></button>
       </nav>
       <div id="archive-list" class="archive-groups"></div>
-      <section id="archive-empty" class="archive-empty" hidden="hidden">
+      <section id="archive-empty" class="mint-empty" hidden="hidden">
         <img
-          class="archive-empty-icon"
+          class="mint-empty-icon"
           src="chrome://browser/skin/zen-icons/history.svg"
           alt=""
         />
@@ -67,19 +71,19 @@
       </section>
       <p
         id="archive-no-results"
-        class="archive-note"
+        class="mint-note"
         data-l10n-id="peppermint-archive-no-results"
         hidden="hidden"
       ></p>
       <p
         id="archive-private"
-        class="archive-note"
+        class="mint-note"
         data-l10n-id="peppermint-archive-private"
         hidden="hidden"
       ></p>
       <p
         id="archive-error"
-        class="archive-note archive-error"
+        class="mint-note mint-error"
         data-l10n-id="peppermint-archive-restore-error"
         hidden="hidden"
         role="alert"

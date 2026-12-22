@@ -156,11 +156,11 @@ async function drawShareImage() {
   canvas.height = SHARE_HEIGHT;
   const context = canvas.getContext("2d");
   const [page, paper, ink, muted, accent] = [
-    "--report-page",
-    "--report-paper",
-    "--report-ink",
-    "--report-muted",
-    "--report-accent",
+    "--mint-page",
+    "--mint-paper",
+    "--mint-ink",
+    "--mint-muted",
+    "--mint-accent",
   ].map(resolveColor);
   const [
     heading,
@@ -317,7 +317,7 @@ function row({ label, labelId, text, textId, textArgs, value, action }) {
   if (action) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "report-button";
+    button.className = "mint-button";
     button.dataset.action = action.name;
     document.l10n.setAttributes(button, action.l10nId);
     button.addEventListener("click", async () => {

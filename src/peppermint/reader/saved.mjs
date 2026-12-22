@@ -7,6 +7,11 @@
  * searches and removes them.
  */
 
+import {
+  removeRow,
+  rowsGone,
+} from "chrome://browser/content/peppermint-mint-page.mjs";
+
 const {
   STORE_CHANGED_TOPIC,
   clearArticles,
@@ -61,7 +66,7 @@ function formatSize(bytes) {
 function iconButton(className, icon, l10nId) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `saved-icon-button ${className}`;
+  button.className = `mint-icon-button ${className}`;
   document.l10n.setAttributes(button, l10nId);
   const image = document.createElement("img");
   image.src = `${ICON_PATH}${icon}`;
@@ -72,20 +77,20 @@ function iconButton(className, icon, l10nId) {
 
 function buildRow(record) {
   const item = document.createElement("li");
-  item.className = "saved-item";
+  item.className = "mint-item saved-item";
   item.dataset.id = record.id;
 
   const link = document.createElement("a");
-  link.className = "saved-link";
+  link.className = "mint-link saved-link";
   link.href = record.url;
 
   const title = document.createElement("span");
-  title.className = "saved-item-title";
+  title.className = "mint-item-title saved-item-title";
   title.textContent = record.title;
   link.append(title);
 
   const meta = document.createElement("span");
-  meta.className = "saved-item-meta";
+  meta.className = "mint-item-meta";
   const site = document.createElement("span");
   site.textContent = record.siteName || hostOf(record.url);
   meta.append(site);
@@ -105,16 +110,20 @@ function buildRow(record) {
 
   if (record.excerpt) {
     const excerpt = document.createElement("span");
-    excerpt.className = "saved-item-excerpt";
+    excerpt.className = "mint-item-excerpt";
     excerpt.textContent = record.excerpt;
     link.append(excerpt);
   }
 
   const actions = document.createElement("span");
-  actions.className = "saved-item-actions";
+  actions.className = "mint-item-actions";
   actions.append(
     iconButton("saved-open-tab", "tab.svg", "peppermint-saved-open-new-tab"),
-    iconButton("saved-remove", "trash.svg", "peppermint-saved-remove")
+    iconButton(
+      "mint-destructive saved-remove",
+      "trash.svg",
+      "peppermint-saved-remove"
+    )
   );
 
   item.append(link, actions, buildTools(record));
@@ -132,7 +141,7 @@ function buildRow(record) {
 function textButton(className, l10nId) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `saved-text-button ${className}`;
+  button.className = `mint-button ${className}`;
   document.l10n.setAttributes(button, l10nId);
   return button;
 }
@@ -143,7 +152,7 @@ function buildTools(record) {
   for (const tag of record.tags || []) {
     const chip = document.createElement("button");
     chip.type = "button";
-    chip.className = "saved-tag";
+    chip.className = "mint-pill saved-tag";
     chip.dataset.tag = tag;
     chip.textContent = tag;
     tools.append(chip);
@@ -208,7 +217,7 @@ function allTags() {
 function filterButton(id, content, l10nId) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "saved-filter";
+  button.className = "mint-pill saved-filter";
   button.dataset.filter = id;
   button.setAttribute("aria-pressed", String(filter === id));
   if (l10nId) {
@@ -281,6 +290,7 @@ function render() {
 
 async function load() {
   const [records, bytes] = await Promise.all([listArticles(), totalBytes()]);
+  await rowsGone();
   articles = records;
   render();
   if (records.length) {
@@ -325,7 +335,7 @@ list.addEventListener("click", event => {
   const id = item.dataset.id;
   const record = articles.find(entry => entry.id === id);
   if (event.target.closest(".saved-remove")) {
-    removeArticle(id);
+    removeRow(item, () => removeArticle(id));
   } else if (event.target.closest(".saved-toggle-read")) {
     setRead(id, !record?.read);
   } else if (event.target.closest(".saved-edit-tags")) {

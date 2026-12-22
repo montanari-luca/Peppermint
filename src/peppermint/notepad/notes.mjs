@@ -6,6 +6,11 @@
  * mint://notes: lists the notes, and opens, searches and deletes them.
  */
 
+import {
+  removeRow,
+  rowsGone,
+} from "chrome://browser/content/peppermint-mint-page.mjs";
+
 const { NOTES_CHANGED_TOPIC, deleteNote, listNotes } =
   ChromeUtils.importESModule(
     "resource:///modules/zen/notepad/ZenNotepadStore.sys.mjs"
@@ -40,15 +45,15 @@ function hostOf(spec) {
 
 function buildRow(note) {
   const item = document.createElement("li");
-  item.className = "notes-item";
+  item.className = "mint-item notes-item";
   item.dataset.id = note.id;
 
   const link = document.createElement("a");
-  link.className = "notes-link";
+  link.className = "mint-link notes-link";
   link.href = noteURL(note.id);
 
   const title = document.createElement("span");
-  title.className = "notes-item-title";
+  title.className = "mint-item-title notes-item-title";
   if (note.title) {
     title.textContent = note.title;
   } else {
@@ -57,7 +62,7 @@ function buildRow(note) {
   link.append(title);
 
   const meta = document.createElement("span");
-  meta.className = "notes-item-meta";
+  meta.className = "mint-item-meta";
   const updated = document.createElement("span");
   document.l10n.setAttributes(updated, "peppermint-notes-updated", {
     date: dateFormat.format(note.updatedAt),
@@ -75,20 +80,20 @@ function buildRow(note) {
 
   if (note.excerpt) {
     const excerpt = document.createElement("span");
-    excerpt.className = "notes-item-excerpt";
+    excerpt.className = "mint-item-excerpt";
     excerpt.textContent = note.excerpt;
     link.append(excerpt);
   }
 
   const actions = document.createElement("span");
-  actions.className = "notes-item-actions";
+  actions.className = "mint-item-actions";
   const open = document.createElement("button");
   open.type = "button";
-  open.className = "notes-button notes-open-tab";
+  open.className = "mint-button notes-open-tab";
   document.l10n.setAttributes(open, "peppermint-notes-open-new-tab");
   const remove = document.createElement("button");
   remove.type = "button";
-  remove.className = "notes-button notes-delete";
+  remove.className = "mint-button mint-destructive notes-delete";
   const isConfirming = confirming === note.id;
   remove.classList.toggle("confirming", isConfirming);
   remove.setAttribute("aria-live", "polite");
@@ -127,6 +132,7 @@ async function load() {
     notes = [];
     errorNote.hidden = false;
   }
+  await rowsGone();
   render();
 }
 
@@ -161,7 +167,7 @@ list.addEventListener("click", event => {
     }
     clearTimeout(confirmTimer);
     confirming = null;
-    deleteNote(id);
+    removeRow(item, () => deleteNote(id));
   } else if (event.target.closest(".notes-open-tab")) {
     openNote(id, "tab");
   } else if (event.target.closest(".notes-link")) {

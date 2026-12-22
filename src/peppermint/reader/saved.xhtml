@@ -15,38 +15,42 @@
     />
     <link
       rel="stylesheet"
+      href="chrome://browser/content/zen-styles/peppermint-mint-page.css"
+    />
+    <link
+      rel="stylesheet"
       href="chrome://browser/content/zen-styles/peppermint-reader-saved.css"
     />
     <script src="chrome://browser/content/zenThemeModifier.js"></script>
   </head>
   <body>
-    <main class="saved">
-      <header class="saved-header">
-        <h1 class="saved-title" data-l10n-id="peppermint-saved-title"></h1>
+    <main class="mint-page">
+      <header class="mint-header">
+        <h1 class="mint-title" data-l10n-id="peppermint-saved-title"></h1>
         <input
           type="search"
           id="saved-search"
-          class="saved-search"
+          class="mint-search"
           data-l10n-id="peppermint-saved-search"
         />
         <button
           type="button"
           id="saved-clear"
-          class="saved-text-button"
+          class="mint-button"
           data-l10n-id="peppermint-saved-clear-all"
           hidden="hidden"
         ></button>
       </header>
       <nav
         id="saved-filters"
-        class="saved-filters"
+        class="mint-pills saved-filters"
         data-l10n-id="peppermint-saved-filters"
         hidden="hidden"
       ></nav>
-      <ul id="saved-list" class="saved-list"></ul>
-      <section id="saved-empty" class="saved-empty" hidden="hidden">
+      <ul id="saved-list" class="mint-list"></ul>
+      <section id="saved-empty" class="mint-empty" hidden="hidden">
         <img
-          class="saved-empty-icon"
+          class="mint-empty-icon"
           src="chrome://browser/skin/zen-icons/reader-mode.svg"
           alt=""
         />
@@ -55,18 +59,18 @@
       </section>
       <p
         id="saved-no-results"
-        class="saved-note"
+        class="mint-note"
         data-l10n-id="peppermint-saved-no-results"
         hidden="hidden"
       ></p>
       <p
         id="saved-error"
-        class="saved-note saved-error"
+        class="mint-note mint-error"
         data-l10n-id="peppermint-saved-open-error"
         hidden="hidden"
         role="alert"
       ></p>
-      <footer class="saved-footer">
+      <footer class="mint-footer">
         <span id="saved-storage"></span>
       </footer>
     </main>

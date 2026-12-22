@@ -678,7 +678,29 @@ a.vault-site {
   .vault-icon-button,
   .vault-link-button,
   .vault-tab {
-    transition: background-color 120ms ease;
+    transition-property: background-color, scale;
+    transition-duration: var(--peppermint-motion-fast);
+    transition-timing-function: var(--peppermint-motion-enter);
+
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
+
+  .vault-row {
+    transition: border-color var(--peppermint-motion-fast)
+      var(--peppermint-motion-enter);
+  }
+
+  #vault-root {
+    animation: vault-page-in var(--peppermint-motion-base)
+      var(--peppermint-motion-enter);
+  }
+}
+
+@keyframes vault-page-in {
+  from {
+    opacity: 0;
   }
 }
 

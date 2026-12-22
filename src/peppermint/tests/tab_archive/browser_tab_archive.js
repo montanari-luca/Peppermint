@@ -243,6 +243,32 @@ add_task(async function test_restore_brings_back_history() {
   }
 });
 
+add_task(async function test_removing_a_row_on_the_page() {
+  await SpecialPowers.pushPrefEnv({ set: [["ui.prefersReducedMotion", 0]] });
+  await archiveTab(window, await openBackgroundTab(PAGE));
+  Assert.equal((await listRecords()).length, 1, "One tab is archived");
+  await BrowserTestUtils.withNewTab("mint://archive", async browser => {
+    await SpecialPowers.spawn(browser, [], async () => {
+      const row = await ContentTaskUtils.waitForCondition(
+        () => content.document.querySelector(".archive-item"),
+        "The page lists it"
+      );
+      row.querySelector(".archive-remove").click();
+      Assert.equal(row.getAnimations().length, 1, "The row closes its gap");
+      await ContentTaskUtils.waitForCondition(
+        () => !content.document.querySelector(".archive-item"),
+        "The list is rebuilt without it"
+      );
+      Assert.ok(
+        !content.document.getElementById("archive-empty").hidden,
+        "The empty state shows"
+      );
+    });
+    Assert.equal((await listRecords()).length, 0, "The record is gone");
+  });
+  await SpecialPowers.popPrefEnv();
+});
+
 add_task(async function test_never_archive_list() {
   await SpecialPowers.pushPrefEnv({ set: [[PREF_NEVER, "example.com"]] });
   const tab = await openBackgroundTab(`${PAGE}?never`);

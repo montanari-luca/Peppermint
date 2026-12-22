@@ -47,6 +47,20 @@
   display: none;
 }
 
+/* Restarts whenever the homepage is shown. It only fades the picture in: the
+   address bar has the focus and takes keys from the first frame. */
+.zen-homepage-content {
+  animation: peppermint-homepage-in var(--peppermint-motion-base)
+    var(--peppermint-motion-enter);
+}
+
+@keyframes peppermint-homepage-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
 :root[zen-welcome-stage] #zen-homepage {
   display: none;
 }
@@ -247,6 +261,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .zen-homepage-content,
   .zen-homepage-card {
     transition: none;
     animation: none;

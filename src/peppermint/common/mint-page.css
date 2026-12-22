@@ -1,0 +1,318 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* What Peppermint's own pages (mint://notes, saved, archive, report) share:
+ * colors, layout, controls and rows. Each page links this first and then its
+ * own stylesheet, which holds only what that page does differently. */
+
+@import url("chrome://browser/content/zen-styles/peppermint-motion.css");
+
+:root {
+  color-scheme: light dark;
+  --mint-accent: var(--zen-primary-color, #14b8a6);
+  --mint-ink: light-dark(#10211e, #e8f6f1);
+  --mint-muted: light-dark(#5c726c, #9db5ad);
+  --mint-paper: light-dark(#f7fbf8, #16302b);
+  --mint-page: light-dark(#d5ebe4, #0c1f1c);
+  --mint-line: light-dark(rgb(16 33 30 / 12%), rgb(232 246 241 / 14%));
+  --mint-fill: light-dark(rgb(255 255 255 / 72%), rgb(255 255 255 / 10%));
+  --mint-stroke: light-dark(rgb(0 0 0 / 12%), rgb(255 255 255 / 25%));
+  --mint-hover: light-dark(rgb(0 0 0 / 6%), rgb(255 255 255 / 10%));
+  --mint-danger: light-dark(#b42318, #ffb4b4);
+}
+
+html,
+body {
+  min-height: 100%;
+  margin: 0;
+  background: var(--mint-page);
+  color: var(--mint-ink);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.mint-page {
+  box-sizing: border-box;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.mint-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-end: 1.25rem;
+}
+
+.mint-title {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: 1.5rem;
+  font-weight: 650;
+}
+
+.mint-section-title {
+  margin: 0 0 0.5rem;
+  color: var(--mint-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Controls */
+
+.mint-search {
+  box-sizing: border-box;
+  width: min(18rem, 40%);
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--mint-stroke);
+  border-radius: 10px;
+  background: var(--mint-fill);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+
+.mint-button,
+.mint-pill,
+.mint-icon-button {
+  appearance: none;
+  border: 1px solid var(--mint-stroke);
+  background: var(--mint-fill);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--mint-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.mint-button {
+  padding: 0.4rem 0.75rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+
+  &.mint-primary {
+    border-color: var(--mint-accent);
+    background: color-mix(in srgb, var(--mint-accent) 22%, transparent);
+  }
+
+  &.mint-destructive:hover,
+  &.confirming {
+    border-color: var(--mint-danger);
+    color: var(--mint-danger);
+  }
+}
+
+.mint-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.mint-pill {
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+
+  &[aria-pressed="true"] {
+    border-color: var(--mint-accent);
+    background: color-mix(in srgb, var(--mint-accent) 22%, transparent);
+  }
+}
+
+.mint-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border-radius: 9px;
+
+  &.mint-destructive:hover {
+    color: var(--mint-danger);
+  }
+
+  & img {
+    width: 16px;
+    height: 16px;
+    -moz-context-properties: fill;
+    fill: currentColor;
+    pointer-events: none;
+  }
+}
+
+:is(.mint-search, .mint-button, .mint-pill, .mint-icon-button):focus-visible {
+  outline: 2px solid var(--mint-accent);
+  outline-offset: 1px;
+}
+
+/* Rows */
+
+.mint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mint-item {
+  position: relative;
+  border: 1px solid var(--mint-line);
+  border-radius: 14px;
+  background: var(--mint-paper);
+
+  &:hover,
+  &:focus-within {
+    border-color: color-mix(in srgb, var(--mint-accent) 55%, transparent);
+  }
+}
+
+.mint-link {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  /* The end leaves room for two icon buttons. */
+  padding: 0.85rem 5.5rem 0.85rem 1rem;
+  border-radius: inherit;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mint-accent);
+    outline-offset: -2px;
+  }
+}
+
+.mint-item-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.mint-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.75rem;
+  color: var(--mint-muted);
+  font-size: 0.8rem;
+}
+
+.mint-item-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--mint-muted);
+  font-size: 0.875rem;
+}
+
+.mint-item-actions {
+  position: absolute;
+  inset-block-start: 0.6rem;
+  inset-inline-end: 0.6rem;
+  display: flex;
+  gap: 0.25rem;
+  opacity: 0;
+
+  .mint-item:hover &,
+  .mint-item:focus-within & {
+    opacity: 1;
+  }
+}
+
+/* States */
+
+.mint-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-block: 4rem;
+  text-align: center;
+
+  & h2 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  & p {
+    max-width: 28rem;
+    margin: 0;
+    color: var(--mint-muted);
+  }
+}
+
+.mint-empty-icon {
+  width: 40px;
+  height: 40px;
+  -moz-context-properties: fill;
+  fill: var(--mint-accent);
+}
+
+.mint-note {
+  margin-block: 2rem;
+  color: var(--mint-muted);
+  text-align: center;
+}
+
+.mint-error {
+  color: var(--mint-danger);
+}
+
+.mint-footer {
+  margin-block-start: 1.25rem;
+  color: var(--mint-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Motion. The page fades in once, when it loads. Rows do not: the lists are
+ * rebuilt on every key typed in the search field. */
+@media (prefers-reduced-motion: no-preference) {
+  .mint-page {
+    animation: mint-page-in var(--peppermint-motion-base) var(--peppermint-motion-enter);
+  }
+
+  .mint-button,
+  .mint-pill,
+  .mint-icon-button {
+    transition-property: background-color, border-color, color, scale;
+    transition-duration: var(--peppermint-motion-fast);
+    transition-timing-function: var(--peppermint-motion-enter);
+
+    &:active:not(:disabled) {
+      scale: 0.97;
+    }
+  }
+
+  .mint-item {
+    transition: border-color var(--peppermint-motion-fast) var(--peppermint-motion-enter);
+  }
+
+  .mint-item-actions {
+    transition: opacity var(--peppermint-motion-fast) var(--peppermint-motion-enter);
+  }
+}
+
+@keyframes mint-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
