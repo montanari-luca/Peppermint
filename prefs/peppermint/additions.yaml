@@ -15,6 +15,11 @@
 - name: browser.tabs.unloadOnLowMemory
   value: true
 
+# Middle-click on New Tab opens the copied link, or searches for the copied
+# text, on every platform (Firefox: Linux only). Cmd/Ctrl+click does so too.
+- name: browser.tabs.searchclipboardfor.middleclick
+  value: true
+
 - name: browser.warnOnQuitShortcut
   value: false
 

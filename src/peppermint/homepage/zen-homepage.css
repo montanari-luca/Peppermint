@@ -185,7 +185,12 @@
 
 .zen-homepage-card[data-card="report"] {
   grid-column: 1 / -1;
+}
+
+.zen-homepage-card[role="link"] {
   cursor: pointer;
+  transition: background-color var(--peppermint-motion-fast)
+    var(--peppermint-motion-enter);
 
   &:hover {
     background-color: var(--zen-frosted-hover, rgb(255 255 255 / 12%));
@@ -242,9 +247,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #zen-homepage,
-  .zen-homepage-grain,
-  .zen-homepage-glass {
+  .zen-homepage-card {
     transition: none;
     animation: none;
   }

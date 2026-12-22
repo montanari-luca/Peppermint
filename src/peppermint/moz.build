@@ -17,6 +17,7 @@ DIRS += [
     "homepage",
     "isolated-spaces",
     "janitor",
+    "last-tab",
     "library",
     "lookalike",
     "mint",

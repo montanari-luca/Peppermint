@@ -167,6 +167,77 @@ add_task(async function test_card_pref_refreshes_stats() {
   Services.prefs.clearUserPref("zen.homepage.cards.clock");
 });
 
+add_task(async function test_cards_open_what_they_name() {
+  const { PlacesUtils } = ChromeUtils.importESModule(
+    "resource://gre/modules/PlacesUtils.sys.mjs"
+  );
+  const { PlacesTestUtils } = ChromeUtils.importESModule(
+    "resource://testing-common/PlacesTestUtils.sys.mjs"
+  );
+  const { ZenLibrary } = ChromeUtils.importESModule(
+    "moz-src:///zen/library/ZenLibrary.mjs",
+    { global: "current" }
+  );
+  const site = "https://example.com/most-used";
+  const showHomepage = () => {
+    gBrowser.selectedTab = gZenWorkspaces._emptyTab;
+    gZenHomepage.sync();
+  };
+  Services.prefs.setStringPref("zen.homepage.mode", "builtin");
+  const card = id =>
+    document.querySelector(`#zen-homepage [data-card="${id}"]`);
+
+  await PlacesUtils.history.clear();
+  showHomepage();
+  await TestUtils.waitForCondition(
+    () => card("downloads").getAttribute("role") == "link",
+    "The downloads card is a link"
+  );
+  ok(!card("top-site").hasAttribute("role"), "Without history there is no link");
+  ok(!card("top-site").hasAttribute("tabindex"), "And nothing to focus");
+
+  await PlacesTestUtils.addVisits([site, site]);
+  await PlacesUtils.history.removeVisitsByFilter({
+    beginDate: new Date(0),
+    endDate: new Date(1),
+  });
+  // Drops the cached read from before the visits.
+  await PlacesTestUtils.addVisits("https://example.org/gone");
+  await PlacesUtils.history.remove("https://example.org/gone");
+  showHomepage();
+  await TestUtils.waitForCondition(
+    () => card("top-site").getAttribute("role") == "link",
+    "The top site card becomes a link"
+  );
+  for (const open of [
+    () => card("top-site").click(),
+    () => {
+      card("top-site").focus();
+      EventUtils.synthesizeKey("KEY_Enter");
+    },
+  ]) {
+    showHomepage();
+    const opened = BrowserTestUtils.waitForNewTab(gBrowser, site);
+    open();
+    BrowserTestUtils.removeTab(await opened);
+  }
+
+  showHomepage();
+  const toggle = ZenLibrary.toggle;
+  const sections = [];
+  ZenLibrary.toggle = section => sections.push(section);
+  card("downloads").click();
+  card("downloads").focus();
+  EventUtils.synthesizeKey(" ");
+  ZenLibrary.toggle = toggle;
+  Assert.deepEqual(
+    sections,
+    ["downloads", "downloads"],
+    "The downloads card opens the Library on Downloads"
+  );
+  await PlacesUtils.history.clear();
+});
+
 add_task(async function test_active_time_is_not_kept_in_prefs() {
   for (const pref of [
     "zen.homepage.daily-active-ms",

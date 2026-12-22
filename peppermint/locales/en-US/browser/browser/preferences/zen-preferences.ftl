@@ -605,6 +605,10 @@ peppermint-feature-tab-numbers = Tab Numbers
 peppermint-feature-tab-numbers-description = Hold the tab shortcut modifier to see the number that selects each tab.
 peppermint-feature-tab-numbers-keywords = switch tabs, numbers, keyboard
 
+peppermint-feature-last-tab = Last Tab
+peppermint-feature-last-tab-description = One shortcut goes back to the tab you were on before, even in another space. Press it again to return.
+peppermint-feature-last-tab-keywords = previous tab, recent tab, switch tabs, back, keyboard
+
 peppermint-feature-tab-search = Tab Search
 peppermint-feature-tab-search-description = Finds open tabs by title and address from the address bar.
 peppermint-feature-tab-search-keywords = find tab, switch to tab, open tabs
@@ -670,6 +674,7 @@ peppermint-shortcut-glance-split = Open Glance in Split View
 peppermint-shortcut-unload-space = Unload Space
 peppermint-shortcut-unload-other-spaces = Unload All Other Spaces
 peppermint-shortcut-theme-picker = Edit Space Theme
+peppermint-shortcut-last-tab = Go to the Last Tab
 peppermint-shortcut-new-folder = New Folder
 peppermint-shortcut-edit-pinned-url = Edit Pinned Tab Address
 peppermint-shortcut-tabs-on-right = Toggle Tabs on the Right

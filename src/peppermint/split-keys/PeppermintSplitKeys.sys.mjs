@@ -29,6 +29,7 @@ export const PEPPERMINT_KEY_CATEGORIES = {
     ["peppermint-theme-picker", "peppermint-shortcut-theme-picker"],
   ],
   "zenCKSOption-group-zen-tabs": [
+    ["peppermint-last-tab", "peppermint-shortcut-last-tab"],
     ["peppermint-new-folder", "peppermint-shortcut-new-folder"],
     ["peppermint-edit-pinned-url", "peppermint-shortcut-edit-pinned-url"],
   ],

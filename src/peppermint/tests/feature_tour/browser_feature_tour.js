@@ -44,10 +44,11 @@ add_task(function test_generations() {
     );
   }
   Assert.equal(newFeatures(GENERATION).length, 0, "Nothing is newer");
-  Assert.ok(
-    newFeatures(GENERATION - 1).some(
-      feature => feature.id == "isolated-spaces"
-    ),
+  const newest = FEATURES.filter(feature => feature.added == GENERATION);
+  Assert.greater(newest.length, 0, "The newest generation has features");
+  Assert.deepEqual(
+    newFeatures(GENERATION - 1).map(feature => feature.id),
+    newest.map(feature => feature.id),
     "The newest features are listed"
   );
   Assert.ok(

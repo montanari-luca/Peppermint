@@ -284,6 +284,10 @@ async function getDisplayName() {
   }
 }
 
+/**
+ * @returns {Promise<{ label: string, url: string }>} The page visited most,
+ *   as its card shows it, and its address; the address is empty without one
+ */
 async function queryTopSite() {
   const db = await lazy.PlacesUtils.promiseDBConnection();
   const rows = await db.executeCached(
@@ -311,18 +315,15 @@ async function queryTopSite() {
     }
   );
   if (!rows.length) {
-    return "—";
+    return { label: "\u2014", url: "" };
   }
   const url = rows[0].getResultByName("url");
   const title = rows[0].getResultByName("title");
   if (title && !title.includes("://") && title.length <= 22) {
-    return title;
+    return { label: title, url };
   }
-  try {
-    return new URL(url).hostname.replace(/^www\./, "") || title || "—";
-  } catch {
-    return title || "—";
-  }
+  const host = URL.parse(url)?.hostname.replace(/^www\./, "");
+  return { label: host || title || "\u2014", url };
 }
 
 async function queryVisitedOrigins() {
@@ -378,7 +379,8 @@ async function historyStats() {
   historyInflight = Promise.all([queryTopSite(), queryVisitedOrigins()])
     .then(([topSite, visitedSites]) => {
       const result = {
-        topSite,
+        topSite: topSite.label,
+        topSiteURL: topSite.url,
         visitedSites,
         expires: Date.now() + HISTORY_TTL_MS,
       };
@@ -459,11 +461,13 @@ async function collectStats(isPrivate) {
     shown("time-spent") ? readStoredToday() : null,
   ]);
   let topSite = "—";
+  let topSiteURL = "";
   let visitedSites = "—";
   if (!isPrivate && (shown("top-site") || shown("visited-sites"))) {
     try {
       const history = await historyStats();
       topSite = history.topSite;
+      topSiteURL = history.topSiteURL;
       visitedSites = history.visitedSites;
     } catch (error) {
       console.error("Zen homepage history stats failed", error);
@@ -484,6 +488,7 @@ async function collectStats(isPrivate) {
     clockLabel: formatClock(),
     timeSpent: formatDuration(getTodayActiveMs()),
     topSite,
+    topSiteURL,
     networkSpeed: downloads.speed,
     downloads: downloads.count,
     visitedSites,

@@ -16,6 +16,7 @@
  *   containers of other isolated spaces (choosing one opens the tab there).
  */
 
+import { allSpaceTabs } from "moz-src:///peppermint/common/PeppermintTabs.sys.mjs";
 import { PeppermintIsolatedSpaces as Isolated } from "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpaces.sys.mjs";
 
 const lazy = {};
@@ -90,25 +91,6 @@ export function moveTabStateToContainer(state, userContextId) {
   state.userContextId = userContextId;
   delete state.storage;
   return state;
-}
-
-/**
- * Every tab of every space in the window. gBrowser.tabs only reaches the
- * active space and the essentials, so a tab moved into a space in the
- * background would otherwise keep its old container until someone looked.
- * Zen caches the list between frames; it is rebuilt here so a tab that just
- * moved is counted in its new space.
- *
- * @param {Window} win
- * @returns {MozTabbrowserTab[]}
- */
-export function allSpaceTabs(win) {
-  const spaces = win.gZenWorkspaces;
-  if (!spaces || !("allStoredTabs" in spaces)) {
-    return win.gBrowser.tabs;
-  }
-  spaces.invalidateStoredTabs?.();
-  return spaces.allStoredTabs;
 }
 
 class WindowIsolation {

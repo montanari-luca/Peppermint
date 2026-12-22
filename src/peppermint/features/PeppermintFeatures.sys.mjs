@@ -32,7 +32,7 @@ import { MintPages } from "moz-src:///peppermint/mint/MintPages.sys.mjs";
 // Raise this when a release adds features, and give those features
 // `added: GENERATION`. The feature tour then announces them once, and the
 // features pane marks them "New" until it has been opened.
-export const GENERATION = 3;
+export const GENERATION = 4;
 
 export const CATEGORIES = ["privacy", "tabs", "address-bar", "tools", "system"];
 
@@ -164,6 +164,14 @@ export const FEATURES = [
     category: "tabs",
     icon: "tab.svg",
     startup: "PeppermintTabNumbers",
+  },
+  {
+    id: "last-tab",
+    category: "tabs",
+    icon: "arrow-rotate-anticlockwise.svg",
+    command: "cmd_peppermintLastTab",
+    startup: "PeppermintLastTab",
+    added: 4,
   },
 
   // Address bar

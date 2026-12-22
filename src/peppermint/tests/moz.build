@@ -16,6 +16,7 @@ BROWSER_CHROME_MANIFESTS += [
     "homepage/browser.toml",
     "isolated_spaces/browser.toml",
     "janitor/browser.toml",
+    "last_tab/browser.toml",
     "library/browser.toml",
     "lookalike/browser.toml",
     "mint/browser.toml",

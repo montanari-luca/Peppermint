@@ -1,6 +1,6 @@
 --- a/browser/base/content/browser-sets.inc.xhtml
 +++ b/browser/base/content/browser-sets.inc.xhtml
-@@ -135,6 +135,13 @@
+@@ -135,6 +135,14 @@
      <command id="splitViewCmd_separateTabs"/>
      <command id="splitViewCmd_reverseTabs"/>
      <command id="splitViewCmd_closeTabs"/>
@@ -11,10 +11,11 @@
 +    <command id="cmd_peppermintSplitFocusNext"/>
 +    <command id="cmd_peppermintSplitFocusPrevious"/>
 +    <command id="cmd_peppermintSplitRotate"/>
++    <command id="cmd_peppermintLastTab"/>
    </commandset>
  
    <keyset id="mainKeyset">
-@@ -413,6 +420,27 @@
+@@ -413,6 +421,31 @@
           data-l10n-id="hide-other-apps-shortcut"
           modifiers="accel,alt"
           internal="true"/>
@@ -23,6 +24,10 @@
 +         key="/"
 +         modifiers="accel"
 +         command="cmd_peppermintShortcutSheet"/>
++    <key id="peppermint-last-tab"
++         key="`"
++         modifiers="control"
++         command="cmd_peppermintLastTab"/>
 +    <key id="peppermint-split-focus-next"
 +         key="]"
 +         modifiers="accel,alt"

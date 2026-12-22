@@ -3,6 +3,23 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 /**
+ * Every tab of every space in the window. gBrowser.tabs only reaches the
+ * active space and the essentials. Zen caches the list between frames; it is
+ * rebuilt here so a tab that just moved is counted in its new space.
+ *
+ * @param {Window} win
+ * @returns {MozTabbrowserTab[]}
+ */
+export function allSpaceTabs(win) {
+  const spaces = win.gZenWorkspaces;
+  if (!spaces || !("allStoredTabs" in spaces)) {
+    return win.gBrowser.tabs;
+  }
+  spaces.invalidateStoredTabs?.();
+  return spaces.allStoredTabs;
+}
+
+/**
  * Hard checks shared by every feature that unloads a tab on its own.
  * Policy (pinned, playing media, glance overlays) stays with the caller.
  *

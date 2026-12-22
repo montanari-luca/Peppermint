@@ -66,6 +66,15 @@ add_task(async function test_early_connections() {
   }
 });
 
+add_task(async function test_convenience_defaults() {
+  Assert.ok(
+    Services.prefs
+      .getDefaultBranch("")
+      .getBoolPref("browser.tabs.searchclipboardfor.middleclick"),
+    "Middle-click on New Tab opens the copied link on every platform"
+  );
+});
+
 // Memory and disk defaults (prefs/peppermint/additions.yaml).
 add_task(async function test_resource_defaults() {
   const defaults = Services.prefs.getDefaultBranch("");

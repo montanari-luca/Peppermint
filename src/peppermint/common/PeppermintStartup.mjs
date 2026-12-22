@@ -171,6 +171,14 @@ const FEATURES = [
         "moz-src:///peppermint/split-keys/PeppermintSplitKeys.sys.mjs"
       ).PeppermintSplitKeys.initWindow(win),
   },
+  {
+    name: "PeppermintLastTab",
+    phase: PAINT,
+    run: win =>
+      load(
+        "moz-src:///peppermint/last-tab/PeppermintLastTab.sys.mjs"
+      ).PeppermintLastTab.initWindow(win),
+  },
   // Restored tabs keep their islands.
   {
     name: "PeppermintTabIslands",

@@ -19,6 +19,14 @@ const { MintPages } = ChromeUtils.importESModule(
   "moz-src:///peppermint/mint/MintPages.sys.mjs"
 );
 
+const lazy = {};
+
+ChromeUtils.defineESModuleGetters(
+  lazy,
+  { ZenLibrary: "moz-src:///zen/library/ZenLibrary.mjs" },
+  { global: "current" }
+);
+
 const HTML_NS = "http://www.w3.org/1999/xhtml";
 
 const CARDS = [
@@ -55,6 +63,23 @@ function htmlElement(tag, attributes = {}) {
   return node;
 }
 
+// What a card that leads somewhere opens. A card is a link only while it has
+// something to open.
+const CARD_ACTIONS = {
+  "top-site": stats => {
+    const url = stats.topSiteURL;
+    return url && (() => openTrustedLinkIn(url, "tab"));
+  },
+  downloads: () => () => {
+    if (lazy.ZenLibrary.isAvailable) {
+      lazy.ZenLibrary.toggle("downloads");
+    } else {
+      BrowserCommands.downloadsUI();
+    }
+  },
+  report: () => () => MintPages.open(window, "report"),
+};
+
 class ZenHomepageController {
   #root = null;
   #appliedSpec = null;
@@ -63,6 +88,7 @@ class ZenHomepageController {
   #statsTimer = 0;
   #statsToken = 0;
   #lastDateLabel = "";
+  #cardActions = new Map();
   // The clock and the stats stand still while nobody is looking.
   #activityObserver = {
     onInactive: () => this.#syncTimers(false),
@@ -268,6 +294,7 @@ class ZenHomepageController {
           );
           if (value) {
             value.textContent = stats[card.field];
+            this.#setCardAction(card.id, stats);
           }
         }
         this.#tickClock();
@@ -275,6 +302,19 @@ class ZenHomepageController {
       .catch(error => {
         console.error("Zen homepage stats failed", error);
       });
+  }
+
+  #setCardAction(id, stats) {
+    const action = CARD_ACTIONS[id]?.(stats);
+    const card = this.#root.querySelector(`[data-card="${id}"]`);
+    if (action) {
+      this.#cardActions.set(id, action);
+      card.setAttribute("role", "link");
+      card.setAttribute("tabindex", "0");
+    } else if (this.#cardActions.delete(id)) {
+      card.removeAttribute("role");
+      card.removeAttribute("tabindex");
+    }
   }
 
   #build() {
@@ -314,10 +354,8 @@ class ZenHomepageController {
       cardEl.appendChild(
         htmlElement("div", { class: "zen-homepage-card-value" })
       );
-      if (card.id === "report") {
-        cardEl.setAttribute("role", "link");
-        cardEl.setAttribute("tabindex", "0");
-        const open = () => MintPages.open(window, "report");
+      if (card.id in CARD_ACTIONS) {
+        const open = () => this.#cardActions.get(card.id)?.();
         cardEl.addEventListener("click", open);
         cardEl.addEventListener("keydown", event => {
           if (event.key === "Enter" || event.key === " ") {

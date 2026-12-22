@@ -7,12 +7,12 @@ const { PeppermintIsolatedSpaces: Isolated, colorForSpace } =
   ChromeUtils.importESModule(
     "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpaces.sys.mjs"
   );
-const {
-  PeppermintIsolatedSpacesWindow,
-  allSpaceTabs,
-  moveTabStateToContainer,
-} = ChromeUtils.importESModule(
-  "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpacesWindow.sys.mjs"
+const { PeppermintIsolatedSpacesWindow, moveTabStateToContainer } =
+  ChromeUtils.importESModule(
+    "moz-src:///peppermint/isolated-spaces/PeppermintIsolatedSpacesWindow.sys.mjs"
+  );
+const { allSpaceTabs } = ChromeUtils.importESModule(
+  "moz-src:///peppermint/common/PeppermintTabs.sys.mjs"
 );
 const { ContextualIdentityService } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs"
