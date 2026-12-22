@@ -10,29 +10,8 @@
 -  },
  ];
  
- const MODIFIERS = ["ctrl", "alt", "shift", "meta"];
-@@ -83,12 +79,15 @@
-     // Get the largest element we can get. If the `A` element
-     // is a parent of the original target, use the anchor element,
-     // otherwise use the original target.
--    let rect = node.getBoundingClientRect();
--    // Reading the geometry of the same element twice is pointless, and
--    // getBoundingClientRect forces a layout flush, so only read it again
--    // when the two targets actually differ.
-+    // The click already laid the page out, so reading the boxes must not
-+    // force another layout flush.
-+    const { windowUtils } = this.contentWindow;
-+    let rect = windowUtils.getBoundsWithoutFlushing(node);
-+    // Reading the geometry of the same element twice is pointless, so only
-+    // read it again when the two targets actually differ.
-     if (originalTarget !== node) {
--      const originalTargetRect = originalTarget.getBoundingClientRect();
-+      const originalTargetRect =
-+        windowUtils.getBoundsWithoutFlushing(originalTarget);
-       if (
-         originalTargetRect.width * originalTargetRect.height >
-         rect.width * rect.height
-@@ -144,6 +143,11 @@
+ const MODIFIER_BITS = new Map([
+@@ -179,6 +175,11 @@
    }
  
    on_mousedown(event) {

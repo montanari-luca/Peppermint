@@ -23,7 +23,7 @@
    ZenContentHandler: {
      parent: {
        esModuleURI: "resource:///actors/ZenContentHandlerParent.sys.mjs",
-@@ -83,19 +67,38 @@
+@@ -86,22 +70,38 @@
      safeForUntrustedWebProcess: true,
      enablePreference: "zen.view.drag-window-from-content",
    },
@@ -52,10 +52,10 @@
      child: {
 -      esModuleURI: "resource:///actors/ZenBoostsChild.sys.mjs",
 +      esModuleURI: "resource:///actors/ZenCookieConsentChild.sys.mjs",
-+      events: {
-+        DOMContentLoaded: {},
+       events: {
+         DOMContentLoaded: {},
 +        pageshow: {},
-+      },
+       },
      },
 +    matches: ["http://*/*", "https://*/*"],
      safeForUntrustedWebProcess: true,
