@@ -46,6 +46,26 @@ add_task(async function test_opt_in_defaults() {
   );
 });
 
+add_task(async function test_early_connections() {
+  const defaults = Services.prefs.getDefaultBranch("");
+  Assert.equal(
+    defaults.getIntPref("network.http.speculative-parallel-limit"),
+    6,
+    "Pressing a link or typing an address may connect ahead of the load"
+  );
+  for (const [pref, value] of Object.entries({
+    "network.prefetch-next": false,
+    "network.dns.disablePrefetch": true,
+    "browser.places.speculativeConnect.enabled": false,
+  })) {
+    Assert.equal(
+      defaults.getBoolPref(pref),
+      value,
+      `${pref}: nothing is fetched on a mere hint`
+    );
+  }
+});
+
 // Memory and disk defaults (prefs/peppermint/additions.yaml).
 add_task(async function test_resource_defaults() {
   const defaults = Services.prefs.getDefaultBranch("");

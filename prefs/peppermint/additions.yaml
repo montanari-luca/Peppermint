@@ -25,18 +25,23 @@
 
 # Idle cost: no background traffic for pages the user has not opened.
 # Link prefetch and DNS prefetch keep the network awake while the browser sits
-# unused; the sockets Firefox opens ahead of a click do the same.
+# unused, and hovering a bookmark is too weak a sign that it will be opened.
 - name: network.prefetch-next
   value: false
 
 - name: network.dns.disablePrefetch
   value: true
 
-- name: network.http.speculative-parallel-limit
-  value: 0
-
 - name: browser.places.speculativeConnect.enabled
   value: false
+
+# Speed: connect as soon as the user shows where they are going, so the page
+# does not wait for the handshake. Firefox does this when a link is pressed,
+# for the address bar's first result, when an unloaded tab is hovered, and for
+# the preconnect hints of a page that is loading; nothing connects while the
+# browser sits unused. 0 drops all of these, Firefox's own default is 20.
+- name: network.http.speculative-parallel-limit
+  value: 6
 
 # The Pocket stories feed only adds fetches while the browser sits unused.
 - name: browser.newtabpage.activity-stream.discoverystream.enabled
