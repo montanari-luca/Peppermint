@@ -36,6 +36,9 @@ const SIDEBAR_STYLE_URL =
 const IDLE_STYLE_URL =
   "chrome://browser/content/zen-styles/peppermint-idle.css";
 
+const MOTION_STYLE_URL =
+  "chrome://browser/content/zen-styles/peppermint-motion.css";
+
 const FOLDER_ICON_STYLE_URL =
   "chrome://browser/content/zen-styles/peppermint-folder-icon.css";
 
@@ -67,6 +70,12 @@ const FEATURES = [
       load(
         "moz-src:///peppermint/common/PeppermintActivity.sys.mjs"
       ).PeppermintActivity.init(win),
+  },
+  // The timings the other styles use.
+  {
+    name: "Peppermint motion styles",
+    phase: PAINT,
+    run: win => loadStyle(win, MOTION_STYLE_URL),
   },
   {
     name: "Peppermint sidebar styles",

@@ -87,6 +87,11 @@ add_task(async function test_undo_reopens_one_tab() {
     () => button.getAttribute("label") == "Undo",
     "The button is labelled"
   );
+  Assert.greater(
+    button.querySelector(".toolbarbutton-text").getBoundingClientRect().width,
+    0,
+    "And shows its label"
+  );
 
   const restored = BrowserTestUtils.waitForEvent(
     gBrowser.tabContainer,
@@ -95,7 +100,7 @@ add_task(async function test_undo_reopens_one_tab() {
   button.doCommand();
   await restored;
   Assert.equal(openPageCount(), 1, "The tab is back");
-  ok(!toast(), "The toast is gone");
+  await TestUtils.waitForCondition(() => !toast(), "The toast is gone");
   await closePagesAndToasts();
 });
 

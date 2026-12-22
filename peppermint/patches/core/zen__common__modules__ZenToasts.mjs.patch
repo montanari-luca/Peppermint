@@ -1,6 +1,26 @@
 --- a/zen/common/modules/ZenToasts.mjs
 +++ b/zen/common/modules/ZenToasts.mjs
-@@ -25,6 +25,9 @@
+@@ -2,6 +2,10 @@
+ // License, v. 2.0. If a copy of the MPL was not distributed with this
+ // file, You can obtain one at http://mozilla.org/MPL/2.0/.
+ 
++const { MOTION, cssEasing } = ChromeUtils.importESModule(
++  "moz-src:///peppermint/common/PeppermintMotion.sys.mjs"
++);
++
+ const DEFAULT_TOAST_TIMEOUT_MS = 2000;
+ 
+ /**
+@@ -10,6 +14,8 @@
+ export class nsZenToastManager {
+   /** @type {Map<string, number>} Auto-hide timer per message id. */
+   #timeouts = new Map();
++  /** @type {WeakMap<Element, Animation>} Toasts on their way out. */
++  #leaving = new WeakMap();
+   #container = null;
+ 
+   get #toastContainer() {
+@@ -25,6 +31,9 @@
     * @param {object} [options.l10nArgs] - Fluent args for the label.
     * @param {string} [options.descriptionId] - Fluent id of a second line.
     * @param {number} [options.timeout] - Auto-hide delay in milliseconds.
@@ -10,15 +30,116 @@
     * @param {{id: string, command: Function}} [options.button] - Action button.
     */
    async show(messageId, options = {}) {
-@@ -116,6 +119,7 @@
-         continue;
-       }
+@@ -46,11 +55,8 @@
+     };
+ 
+     if (reused) {
+-      await gZenUIManager.motion.animate(
+-        toast,
+-        { scale: 0.2 },
+-        { duration: 0.1, bounce: 0, reduceMotion: false }
+-      );
++      // Shown again while it was leaving: it stays.
++      this.#leaving.get(toast)?.cancel();
+     } else {
+       toast.addEventListener("mouseover", () => this.#clearTimer(messageId));
+       toast.addEventListener("mouseout", () =>
+@@ -58,14 +64,17 @@
+       );
+     }
+ 
+-    if (!toast.style.transform) {
+-      toast.style.transform = "scale(0)";
+-    }
+-    await gZenUIManager.motion.animate(
++    // One that is already up only nudges, so repeats (zooming) do not flicker.
++    await this.#animate(
+       toast,
+-      { scale: 1 },
+-      { type: "spring", bounce: 0.2, duration: 0.5, reduceMotion: false }
+-    );
++      reused
++        ? { transform: ["scale(1)", "scale(1.03)", "scale(1)"] }
++        : {
++            opacity: [0, 1],
++            transform: ["translateY(-8px)", "translateY(0)"],
++          },
++      MOTION.enter
++    )?.finished.catch(() => {});
+     this.#scheduleHide(messageId, hide, timeout);
+   }
+ 
+@@ -80,24 +89,48 @@
+   }
+ 
+   #hideToast(toast) {
+-    if (!toast.isConnected) {
++    if (!toast.isConnected || this.#leaving.has(toast)) {
+       return;
+     }
+     const container = this.#toastContainer;
+-    gZenUIManager.motion
+-      .animate(
+-        toast,
+-        { opacity: [1, 0], scale: [1, 0.5] },
+-        { duration: 0.2, bounce: 0, reduceMotion: false }
+-      )
+-      .then(() => {
+-        toast.remove();
+-        if (!container.children.length) {
+-          container.setAttribute("hidden", true);
+-        }
+-      });
++    const remove = () => {
++      toast.remove();
++      if (!container.children.length) {
++        container.setAttribute("hidden", true);
++      }
++    };
++    const animation = this.#animate(
++      toast,
++      { opacity: [1, 0], transform: ["translateY(0)", "translateY(-8px)"] },
++      MOTION.leave
++    );
++    if (!animation) {
++      remove();
++      return;
++    }
++    this.#leaving.set(toast, animation);
++    animation.finished
++      .then(remove, () => {})
++      .finally(() => this.#leaving.delete(toast));
+   }
+ 
++  /**
++   * @param {Element} toast
++   * @param {object} keyframes
++   * @param {number[]} curve - One of MOTION's curves
++   * @returns {Animation|null} Null when nothing should move
++   */
++  #animate(toast, keyframes, curve) {
++    if (gReduceMotion) {
++      return null;
++    }
++    return toast.animate(keyframes, {
++      duration: MOTION.base,
++      easing: cssEasing(curve),
++      fill: "backwards",
++    });
++  }
++
+   #clearTimer(messageId) {
+     const timer = this.#timeouts.get(messageId);
+     if (timer) {
+@@ -136,6 +169,7 @@
+         options.l10nArgs
+       );
        child.removeAttribute("button");
 +      child.toggleAttribute("frosted", !!options.frosted);
        if (options.button) {
-         child.querySelector("button")?.remove();
+         child.querySelector("toolbarbutton")?.remove();
          child.appendChild(createButton());
-@@ -135,11 +139,18 @@
+@@ -155,11 +189,18 @@
        document.l10n.setAttributes(description, options.descriptionId, options);
        element.appendChild(description);
      }

@@ -16,12 +16,12 @@
  * sets the visible color on this same part, so only the hidden state and the
  * transitions are added here; the color keeps following each theme. */
 #navigator-toolbox zen-workspace > arrowscrollbox[overflowing]::part(scrollbox) {
-  transition: scrollbar-color 0.15s ease;
+  transition: scrollbar-color var(--peppermint-motion-base) ease;
 }
 
 #navigator-toolbox:not(:hover) zen-workspace > arrowscrollbox[overflowing]::part(scrollbox) {
   scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.3s ease 0.5s;
+  transition: scrollbar-color var(--peppermint-motion-slow) ease 0.5s;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -75,7 +75,7 @@
   list-style-image: url("chrome://browser/skin/zen-icons/note.svg");
 
   & > .toolbarbutton-icon {
-    transition: scale 0.15s ease;
+    transition: scale var(--peppermint-motion-fast) var(--peppermint-motion-enter);
     scale: 1;
   }
 

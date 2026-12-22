@@ -1,6 +1,17 @@
 --- a/zen/common/modules/ZenVerticalTabsManager.mjs
 +++ b/zen/common/modules/ZenVerticalTabsManager.mjs
-@@ -142,7 +142,8 @@
+@@ -4,6 +4,10 @@
+ 
+ import { nsZenMultiWindowFeature } from "chrome://browser/content/zen-components/ZenCommonUtils.mjs";
+ 
++const { MOTION } = ChromeUtils.importESModule(
++  "moz-src:///peppermint/common/PeppermintMotion.sys.mjs"
++);
++
+ /**
+  * Lays out the sidebar, toolbars and window controls for the current
+  * combination of preferences.
+@@ -142,7 +146,8 @@
      };
  
      try {
@@ -10,3 +21,42 @@
        const marginBottom = isLastItem() ? null : [`-${itemSize}px`, "0px"];
        // Hold the collapsed start state now so the item doesn't take its space
        // for a frame.
+@@ -150,17 +155,16 @@
+         aItem.style.marginBottom = marginBottom[0];
+       }
+       aItem.style.opacity = "0";
+-      window.requestIdleCallback(
+-        () => {
+-          if (!this._canAnimateItemOpen(aItem)) {
+-            aItem.style.removeProperty("margin-bottom");
+-            aItem.style.removeProperty("opacity");
+-            return;
+-          }
+-          this._startItemOpenAnimation(aItem, marginBottom);
+-        },
+-        { timeout: 150 }
+-      );
++      // The next frame, not the next idle moment: a page that is loading can
++      // keep the main thread busy and the item invisible.
++      window.requestAnimationFrame(() => {
++        if (!this._canAnimateItemOpen(aItem)) {
++          aItem.style.removeProperty("margin-bottom");
++          aItem.style.removeProperty("opacity");
++          return;
++        }
++        this._startItemOpenAnimation(aItem, marginBottom);
++      });
+     } catch (e) {
+       console.error(e);
+     }
+@@ -182,8 +186,8 @@
+             ...(marginBottom && { marginBottom }),
+           },
+           {
+-            duration: 0.12,
+-            easing: "easeOut",
++            duration: MOTION.fast / 1000,
++            ease: MOTION.enter,
+           }
+         )
+         .then(() => {})

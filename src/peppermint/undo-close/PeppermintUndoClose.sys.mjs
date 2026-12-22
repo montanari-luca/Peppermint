@@ -44,17 +44,6 @@ function findToast(window, messageId) {
   );
 }
 
-function dismiss(window) {
-  const toast = findToast(window, MESSAGE_ID);
-  if (!toast) {
-    return;
-  }
-  const container = toast.parentElement;
-  toast.remove();
-  if (!container.children.length) {
-    container.setAttribute("hidden", "true");
-  }
-}
 
 export const PeppermintUndoClose = {
   /**
@@ -142,7 +131,7 @@ export const PeppermintUndoClose = {
    * @returns {boolean} Whether anything was reopened
    */
   undo(window, closedId) {
-    dismiss(window);
+    window.gZenUIManager.hideToast(MESSAGE_ID);
     if (newestClosed(window)?.closedId !== closedId) {
       return false;
     }

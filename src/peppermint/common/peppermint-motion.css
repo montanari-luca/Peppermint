@@ -1,0 +1,17 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
+
+/* The timings and curves of everything Peppermint animates, in the browser
+ * window and in its own pages. PeppermintMotion.sys.mjs has the same values
+ * for scripted animations; keep the two in step. */
+:root {
+  /* Feedback on hover and press, tab rows */
+  --peppermint-motion-fast: 120ms;
+  /* Things that enter, leave or move */
+  --peppermint-motion-base: 180ms;
+  /* Large surfaces */
+  --peppermint-motion-slow: 260ms;
+  --peppermint-motion-enter: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --peppermint-motion-leave: cubic-bezier(0.4, 0, 1, 1);
+}

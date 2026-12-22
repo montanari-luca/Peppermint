@@ -1,7 +1,7 @@
 --- a/zen/common/styles/zen-popup.css
 +++ b/zen/common/styles/zen-popup.css
-@@ -310,7 +310,10 @@
-   top: var(--zen-toast-spacing);
+@@ -301,7 +301,10 @@
+   transform: translateY(var(--zen-element-separation));
    z-index: 1000;
    display: flex;
 -  align-items: end;
@@ -12,7 +12,7 @@
  
    &:empty {
      display: none;
-@@ -318,17 +321,15 @@
+@@ -309,17 +312,15 @@
  
    :root:not([zen-right-side="true"]) & {
      right: var(--zen-toast-spacing);
@@ -32,7 +32,7 @@
      --zen-toast-padding: 6px;
      --zen-toast-max-height: 42px;
      @media (-moz-platform: macos) {
-@@ -347,12 +348,38 @@
+@@ -338,12 +339,38 @@
      font-weight: var(--font-weight-semibold);
      align-items: center;
      width: max-content;
@@ -72,3 +72,24 @@
      & .description {
        opacity: var(--zen-opacity-60);
        font-size: smaller;
+@@ -385,6 +412,20 @@
+         width: var(--zen-size-14);
+         opacity: var(--zen-opacity-60);
+       }
++
++      /* Zen's toast buttons are icons. One with a label shows that instead. */
++      &[label] {
++        & .toolbarbutton-text {
++          display: block;
++          position: relative;
++          z-index: 1;
++          margin: 0;
++        }
++
++        & .toolbarbutton-icon {
++          display: none;
++        }
++      }
+     }
+   }
+ }

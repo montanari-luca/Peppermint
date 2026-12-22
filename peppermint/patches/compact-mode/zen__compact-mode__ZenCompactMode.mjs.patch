@@ -1,0 +1,109 @@
+--- a/zen/compact-mode/ZenCompactMode.mjs
++++ b/zen/compact-mode/ZenCompactMode.mjs
+@@ -67,6 +67,10 @@
+   { global: "current" }
+ );
+ 
++ChromeUtils.defineESModuleGetters(lazy, {
++  slideSidebar: "moz-src:///peppermint/common/PeppermintMotion.sys.mjs",
++});
++
+ window.gZenCompactModeManager = {
+   _flashTimeouts: {},
+   _removeHoverFrames: {},
+@@ -430,6 +434,7 @@
+       const canHideSidebar = this.canHideSidebar;
+       let canAnimate =
+         lazy.COMPACT_MODE_CAN_ANIMATE_SIDEBAR &&
++        !gReduceMotion &&
+         !this.isSidebarPotentiallyOpen() &&
+         !this._preventAnimateCollapse;
+       delete this._preventAnimateCollapse;
+@@ -468,24 +473,16 @@
+       sidebarWidth -= elementSeparation * (isCompactMode ? 1 : 3);
+       if (canHideSidebar && isCompactMode) {
+         this._setElementExpandAttribute(this.sidebar, false);
+-        gZenUIManager.motion
+-          .animate(
+-            this.sidebar,
+-            {
+-              marginRight: [
+-                0,
+-                this.sidebarIsOnRight ? `-${sidebarWidth}px` : 0,
+-              ],
+-              marginLeft: [0, this.sidebarIsOnRight ? 0 : `-${sidebarWidth}px`],
+-            },
+-            {
+-              ease: "easeIn",
+-              type: "spring",
+-              bounce: 0,
+-              duration: 0.1,
+-            }
+-          )
+-          .then(() => {
++        if (this.sidebarIsOnRight) {
++          this.sidebar.style.marginRight = `-${sidebarWidth}px`;
++        } else {
++          this.sidebar.style.marginLeft = `-${sidebarWidth}px`;
++        }
++        lazy.slideSidebar(window, {
++          distance: sidebarWidth,
++          hiding: true,
++          onRight: this.sidebarIsOnRight,
++          settle: () => {
+             this.sidebar.style.transition = "none";
+             this.sidebar.style.pointEvents = "none";
+             this.sidebar.removeAttribute("animate");
+@@ -507,35 +504,22 @@
+             });
+ 
+             resolve();
+-          });
++          },
++        });
+       } else if (canHideSidebar && !isCompactMode) {
+         // Shouldn't be ever true, but just in case
+         delete this._ignoreNextHover;
+-        document.getElementById("browser").style.overflow = "clip";
+         if (this.sidebarIsOnRight) {
+           this.sidebar.style.marginRight = `-${sidebarWidth}px`;
+         } else {
+           this.sidebar.style.marginLeft = `-${sidebarWidth}px`;
+         }
+-        gZenUIManager.motion
+-          .animate(
+-            this.sidebar,
+-            this.sidebarIsOnRight
+-              ? {
+-                  marginRight: [`-${sidebarWidth}px`, 0],
+-                  transform: ["translateX(100%)", "translateX(0)"],
+-                }
+-              : { marginLeft: [`-${sidebarWidth}px`, 0] },
+-            {
+-              ease: "easeOut",
+-              type: "spring",
+-              bounce: 0,
+-              duration: 0.1,
+-            }
+-          )
+-          .then(() => {
++        lazy.slideSidebar(window, {
++          distance: sidebarWidth,
++          hiding: false,
++          onRight: this.sidebarIsOnRight,
++          settle: () => {
+             this.sidebar.removeAttribute("animate");
+-            document.getElementById("browser").style.removeProperty("overflow");
+             this.sidebar.style.transition = "none";
+             this.sidebar.style.removeProperty("margin-right");
+             this.sidebar.style.removeProperty("margin-left");
+@@ -545,7 +529,8 @@
+               this.sidebar.style.removeProperty("transition");
+             });
+             resolve();
+-          });
++          },
++        });
+       } else {
+         this.sidebar.removeAttribute("animate"); // remove the attribute if we are not animating
+         document.documentElement.removeAttribute("zen-compact-animating");
