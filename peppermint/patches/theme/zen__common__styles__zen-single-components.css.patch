@@ -1,11 +1,9 @@
 --- a/zen/common/styles/zen-single-components.css
 +++ b/zen/common/styles/zen-single-components.css
-@@ -400,6 +400,18 @@
-       opacity: var(--zen-opacity-50);
-     }
+@@ -402,6 +402,18 @@
    }
-+}
-+
+ }
+ 
 +#zen-site-data-cookie-consent-count {
 +  margin-inline-start: 6px;
 +  font-weight: 500;
@@ -16,9 +14,11 @@
 +#zen-site-data-cookie-consent-pause:focus-visible {
 +  outline: 2px solid var(--focus-outline-color, currentColor);
 +  outline-offset: 2px;
- }
- 
++}
++
  #zen-site-data-new-addon-button .toolbarbutton-text {
+   display: none;
+ }
 @@ -521,6 +533,22 @@
    }
  }
@@ -79,18 +79,7 @@
      }
  
      @media (-moz-platform: macos) {
-@@ -671,6 +707,10 @@
-     /* Still works on firefox */
-     -webkit-text-fill-color: transparent;
-     animation: zen-text-gradient 5s linear infinite;
-+
-+    @media (prefers-reduced-motion: reduce) {
-+      animation: none;
-+    }
-     font-size: initial;
-   }
- 
-@@ -710,7 +750,12 @@
+@@ -715,7 +751,12 @@
  
      & notification-message {
        background: color-mix(in srgb, var(--zen-colors-tertiary) 70%, transparent 30%);
@@ -104,7 +93,7 @@
        border: 1px solid var(--arrowpanel-border-color);
        border-radius: var(--zen-border-radius);
  
-@@ -751,6 +796,7 @@
+@@ -756,6 +797,7 @@
    contain: content;
  
    &[long-load="true"] {
@@ -112,7 +101,7 @@
      opacity: 1;
      animation: zen-progress-bar-settle .3s ease-out forwards;
      background: var(--zen-color-contrast-10);
-@@ -777,6 +823,13 @@
+@@ -782,6 +824,13 @@
    :root[inDOMFullscreen="true"] & {
      display: none;
    }
@@ -126,7 +115,7 @@
  }
  
  #TabsToolbar-customization-target:is([zen-library-stack-open], [zen-library-stack-closing]) {
-@@ -803,6 +856,8 @@
+@@ -808,6 +857,8 @@
  }
  
  %include zen-library-widget.css

@@ -10,9 +10,8 @@
  * the window is unfocused still finishes.
  */
 :root:-moz-window-inactive {
-  /* Sidebar update notice and onboarding callout title gradients */
+  /* Sidebar update notice */
   & .zen-sidebar-notification-link-container[special],
-  & #feature-callout #mainContentHeader,
   /* Loading bar, including its long-load sweep */
   & #zen-loading-progress-bar,
   & #zen-loading-progress-bar::before,
