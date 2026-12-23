@@ -7,6 +7,7 @@ BROWSER_CHROME_MANIFESTS += [
     "actions/browser.toml",
     "activity/browser.toml",
     "adblocker/browser.toml",
+    "all_spaces/browser.toml",
     "clean_links/browser.toml",
     "cookie_consent/browser.toml",
     "feature_tour/browser.toml",

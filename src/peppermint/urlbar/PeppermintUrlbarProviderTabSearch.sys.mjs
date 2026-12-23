@@ -6,6 +6,10 @@ import {
   UrlbarProvider,
   UrlbarUtils,
 } from "moz-src:///browser/components/urlbar/UrlbarUtils.sys.mjs";
+import {
+  tabUrl,
+  tabsAcrossWindows,
+} from "moz-src:///peppermint/common/PeppermintTabs.sys.mjs";
 import { ProvidersManager } from "moz-src:///browser/components/urlbar/UrlbarProvidersManager.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
@@ -122,44 +126,35 @@ function spaceNameOf(win, tab) {
 }
 
 function collectTabs(queryContext) {
+  const windows = lazy.BrowserWindowTracker.orderedWindows.filter(
+    win =>
+      !win.closed &&
+      win.gBrowser &&
+      lazy.PrivateBrowsingUtils.isWindowPrivate(win) === !!queryContext.isPrivate
+  );
   const tabs = [];
-  for (const win of lazy.BrowserWindowTracker.orderedWindows) {
+  for (const { win, tab, lastAccessed } of tabsAcrossWindows(windows)) {
     if (
-      win.closed ||
-      !win.gBrowser ||
-      lazy.PrivateBrowsingUtils.isWindowPrivate(win) !== !!queryContext.isPrivate
+      tab === win.gBrowser.selectedTab ||
+      tab.closing ||
+      tab.hasAttribute("zen-empty-tab") ||
+      tab.hasAttribute("zen-glance-tab")
     ) {
       continue;
     }
-    const selected = win.gBrowser.selectedTab;
-    for (const tab of win.gBrowser.tabs) {
-      if (
-        tab === selected ||
-        tab.closing ||
-        tab.hasAttribute("zen-empty-tab") ||
-        tab.hasAttribute("zen-glance-tab")
-      ) {
-        continue;
-      }
-      let url = "";
-      try {
-        url = tab.linkedBrowser?.currentURI?.spec || "";
-      } catch {
-        continue;
-      }
-      if (!url || url === "about:blank") {
-        continue;
-      }
-      tabs.push({
-        title: tab.label || url,
-        url,
-        space: spaceNameOf(win, tab),
-        lastAccessed: tab.lastAccessed || 0,
-        userContextId: tab.userContextId || 0,
-        tabGroup: tab.group?.id,
-        icon: tab.getAttribute("image") || "",
-      });
+    const url = tabUrl(tab);
+    if (!url || url === "about:blank") {
+      continue;
     }
+    tabs.push({
+      title: tab.label || url,
+      url,
+      space: spaceNameOf(win, tab),
+      lastAccessed,
+      userContextId: tab.userContextId || 0,
+      tabGroup: tab.group?.id,
+      icon: tab.getAttribute("image") || "",
+    });
   }
   return tabs;
 }

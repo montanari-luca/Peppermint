@@ -14,6 +14,7 @@ import {
   isArchivable,
   isTabHostListed,
   parseHostList,
+  tabsAcrossWindows,
   tabUrl,
 } from "moz-src:///peppermint/common/PeppermintTabs.sys.mjs";
 import {
@@ -296,18 +297,16 @@ export function idleCandidates(hours = archiveHours()) {
   const cutoff = Date.now() - hours * HOUR_MS;
   const never = neverArchiveList();
   const found = [];
-  for (const win of browserWindows()) {
-    const selected = win.gBrowser.selectedTab;
-    for (const tab of win.gBrowser.tabs) {
-      const last = tab.lastAccessed || 0;
-      if (
-        last &&
-        last <= cutoff &&
-        isArchivable(tab, selected) &&
-        !isNeverArchived(tab, never)
-      ) {
-        found.push({ win, tab });
-      }
+  for (const { win, tab, lastAccessed } of tabsAcrossWindows(
+    browserWindows()
+  )) {
+    if (
+      lastAccessed &&
+      lastAccessed <= cutoff &&
+      isArchivable(tab, win.gBrowser.selectedTab) &&
+      !isNeverArchived(tab, never)
+    ) {
+      found.push({ win, tab });
     }
   }
   return found;
@@ -322,6 +321,10 @@ export function idleCandidates(hours = archiveHours()) {
 export async function archiveIdleTabs(hours) {
   let count = 0;
   for (const { win, tab } of idleCandidates(hours)) {
+    // The tabs before it took a moment; it may be in use or gone by now.
+    if (win.closed || !isArchivable(tab, win.gBrowser.selectedTab)) {
+      continue;
+    }
     try {
       await closeIntoStore(win, tab, { kind: "archive" });
       count++;

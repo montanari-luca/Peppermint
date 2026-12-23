@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
+  allSpaceTabs,
   discardTab,
   isTabHostListed,
   isTabWorkingInBackground,
@@ -722,7 +723,7 @@ class ZenUnderpoweredImpl {
     // other live tabs could change state (stop playing sound, finish loading).
     let next = Infinity;
     let live = 0;
-    for (const tab of win.gBrowser.tabs) {
+    for (const tab of allSpaceTabs(win)) {
       if (tab !== selected && tab.linkedPanel && !tab.hasAttribute("pending")) {
         live++;
       }
@@ -801,7 +802,7 @@ class ZenUnderpoweredImpl {
    * @param {Window} win
    */
   #thaw(win) {
-    const tabs = win.gBrowser.tabs.filter(
+    const tabs = allSpaceTabs(win).filter(
       tab =>
         this.#frozen.has(tab) && tab.hasAttribute("pending") && !tab.closing
     );
@@ -844,7 +845,7 @@ class ZenUnderpoweredImpl {
   get frozenCount() {
     let count = 0;
     for (const win of this.#browserWindows()) {
-      for (const tab of win.gBrowser.tabs) {
+      for (const tab of allSpaceTabs(win)) {
         if (this.#frozen.has(tab) && tab.hasAttribute("pending")) {
           count++;
         }

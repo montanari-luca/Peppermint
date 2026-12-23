@@ -20,6 +20,41 @@ export function allSpaceTabs(win) {
 }
 
 /**
+ * Every tab of every space in the windows, each once. Windows that share their
+ * spaces all hold a copy of a tab, under the same id, and one copy has the
+ * page. The others keep the time and address they were made with, so asking
+ * them says a tab is idle while another window is using it.
+ *
+ * @param {Iterable<Window>} windows
+ * @returns {{win: Window, tab: MozTabbrowserTab, lastAccessed: number}[]} The
+ *   copy with the page, and when any copy was last used
+ */
+export function tabsAcrossWindows(windows) {
+  const found = [];
+  const byId = new Map();
+  for (const win of windows) {
+    for (const tab of allSpaceTabs(win)) {
+      const lastAccessed = tab.lastAccessed || 0;
+      const known = tab.id ? byId.get(tab.id) : null;
+      if (!known) {
+        const entry = { win, tab, lastAccessed };
+        found.push(entry);
+        if (tab.id) {
+          byId.set(tab.id, entry);
+        }
+        continue;
+      }
+      known.lastAccessed = Math.max(known.lastAccessed, lastAccessed);
+      if (tab._zenContentsVisible && !known.tab._zenContentsVisible) {
+        known.win = win;
+        known.tab = tab;
+      }
+    }
+  }
+  return found;
+}
+
+/**
  * Hard checks shared by every feature that unloads a tab on its own.
  * Policy (pinned, playing media, glance overlays) stays with the caller.
  *

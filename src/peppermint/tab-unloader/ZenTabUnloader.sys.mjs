@@ -3,6 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import {
+  allSpaceTabs,
   discardTab,
   isTabHostListed,
   isTabWorkingInBackground,
@@ -134,7 +135,7 @@ class ZenTabUnloaderImpl {
         continue;
       }
       const selected = win.gBrowser.selectedTab;
-      for (const tab of win.gBrowser.tabs) {
+      for (const tab of allSpaceTabs(win)) {
         if (tab.lastAccessed && !this.#shouldKeep(tab, selected)) {
           yield { win, tab };
         }

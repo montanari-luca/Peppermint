@@ -5,6 +5,7 @@
 import { setTimeout } from "resource://gre/modules/Timer.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
+import { allSpaceTabs } from "moz-src:///peppermint/common/PeppermintTabs.sys.mjs";
 import { parseNoteURL } from "resource:///modules/zen/notepad/ZenNotepadMarkdown.mjs";
 import {
   lockNotes,
@@ -28,7 +29,15 @@ function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+/**
+ * @param {MozTabbrowserTab} tab
+ * @returns {boolean} The tab holds a note's text. An unloaded one does not, and
+ *   needs the key again when it loads.
+ */
 function isNoteTab(tab) {
+  if (!tab.linkedPanel || tab.hasAttribute("pending")) {
+    return false;
+  }
   let spec = "";
   try {
     spec = tab.linkedBrowser?.currentURI?.spec || "";
@@ -51,7 +60,7 @@ async function closeNoteTab(win, tab) {
   }
   const browser = tab.linkedBrowser;
   const selected = tab === win.gBrowser.selectedTab;
-  if (!selected && tab.linkedPanel && !tab.hasAttribute("pending")) {
+  if (!selected) {
     try {
       await win.gBrowser.prepareDiscardBrowser(tab);
       if (
@@ -169,7 +178,7 @@ class ZenNotepadLockImpl {
       if (win.closed || !win.gBrowser) {
         continue;
       }
-      for (const tab of win.gBrowser.tabs) {
+      for (const tab of allSpaceTabs(win)) {
         if (isNoteTab(tab)) {
           open.push({ win, tab });
         }
