@@ -8,7 +8,7 @@
  import { ZenSpacesSwipe } from "resource:///modules/zen/ZenSpacesSwipe.mjs";
  
  const lazy = {};
-@@ -14,11 +13,20 @@ ChromeUtils.defineESModuleGetters(lazy, {
+@@ -14,11 +13,20 @@
      "resource:///modules/zen/kbs/ZenKeyboardShortcuts.sys.mjs",
    ZenSessionStore: "resource:///modules/zen/ZenSessionManager.sys.mjs",
    ZenSpaceLock: "resource:///modules/zen/ZenSpaceLock.sys.mjs",
@@ -30,7 +30,7 @@
    { global: "current" }
  );
  
-@@ -160,7 +168,7 @@ class nsZenWorkspaces {
+@@ -160,7 +168,7 @@
        document.documentElement.setAttribute("zen-private-window", "true");
      }
  
@@ -39,7 +39,7 @@
      window.addEventListener("resize", onWindowResize);
      window.addEventListener(
        "unload",
-@@ -256,11 +264,10 @@ class nsZenWorkspaces {
+@@ -251,11 +259,10 @@
          return this._emptyTab;
        }
  
@@ -54,7 +54,7 @@
        let tab = gZenUIManager.openAndChangeToTab(newTabUrl);
  
        // Set workspace ID if available
-@@ -328,6 +335,13 @@ class nsZenWorkspaces {
+@@ -323,6 +330,13 @@
      );
    }
  
@@ -68,7 +68,7 @@
    get shouldAnimateEssentials() {
      return this.containerSpecificEssentials || !!this.creatingWorkspaceId;
    }
-@@ -365,6 +379,7 @@ class nsZenWorkspaces {
+@@ -360,6 +374,7 @@
      if (markupTabs.length) {
        gBrowser.tabContainer._invalidateCachedTabs();
      }
@@ -76,7 +76,7 @@
      for (const workspace of workspaces) {
        this.workspaceElement(workspace.uuid)?.checkPinsExistence();
      }
-@@ -499,15 +514,28 @@ class nsZenWorkspaces {
+@@ -497,15 +512,28 @@
      workspaceWrapper.checkPinsExistence();
    }
  
@@ -113,7 +113,7 @@
      const getFolderRoot = tab => {
        let root = tab?.group;
        while (root?.group) {
-@@ -515,31 +543,47 @@ class nsZenWorkspaces {
+@@ -513,32 +541,48 @@
        }
        return root || tab;
      };
@@ -155,8 +155,8 @@
        } else {
 -        section.insertBefore(tab, section.firstChild);
 +        unpinned.push(node);
-+      }
-+    }
+       }
+     }
 +    if (removed.size) {
 +      const kept = tabs.filter(tab => !removed.has(tab));
 +      tabs.length = 0;
@@ -173,12 +173,13 @@
 +      const fragment = document.createDocumentFragment();
 +      for (const node of unpinned) {
 +        fragment.appendChild(node);
-       }
++      }
 +      section.prepend(fragment);
-     }
++    }
    }
  
-@@ -936,7 +980,7 @@ class nsZenWorkspaces {
+   /** @type {Map<Element, DocumentFragment>|null} */
+@@ -934,7 +978,7 @@
      this.activeWorkspace = activeWorkspace?.uuid;
      try {
        if (activeWorkspace) {
@@ -187,7 +188,7 @@
          gZenThemePicker.onWorkspaceChange(activeWorkspace);
        }
      } catch (e) {
-@@ -964,9 +1008,16 @@ class nsZenWorkspaces {
+@@ -969,9 +1013,16 @@
      this.#fixTabPositions();
      this.onWindowResize();
  
@@ -205,7 +206,7 @@
      window.addEventListener("TabAddedToEssentials", tabUpdateListener);
      window.addEventListener("TabRemovedFromEssentials", tabUpdateListener);
      window.addEventListener("TabPinned", tabUpdateListener);
-@@ -1377,6 +1428,12 @@ class nsZenWorkspaces {
+@@ -1382,6 +1433,12 @@
    }
  
    #contextMenuData = null;
@@ -218,7 +219,7 @@
    updateWorkspaceActionsMenu(event) {
      if (event.target.id !== "zenWorkspaceMoreActions") {
        return;
-@@ -1555,6 +1612,8 @@ class nsZenWorkspaces {
+@@ -1560,6 +1617,8 @@
  
    removeWorkspace(windowID) {
      let { promise, resolve } = Promise.withResolvers();
@@ -227,7 +228,7 @@
      this.#deleteWorkspaceOwnedTabs(windowID);
  
      let workspacesData = this.getWorkspaces();
-@@ -1571,6 +1630,22 @@ class nsZenWorkspaces {
+@@ -1576,6 +1635,22 @@
      );
      this.#propagateWorkspaceData(workspacesData);
      gBrowser.tabContainer._invalidateCachedVisibleTabs();
@@ -250,7 +251,7 @@
      return promise;
    }
  
-@@ -1963,6 +2038,7 @@ class nsZenWorkspaces {
+@@ -1967,6 +2042,7 @@
        }
      }
      gBrowser.tabContainer._invalidateCachedTabs();
@@ -258,7 +259,7 @@
      return true;
    }
  
-@@ -2071,7 +2147,10 @@ class nsZenWorkspaces {
+@@ -2075,7 +2151,10 @@
    }
  
    _cancelSwipeAnimation() {
@@ -270,7 +271,22 @@
    }
  
    async #performWorkspaceChange(
-@@ -2847,7 +2926,7 @@ class nsZenWorkspaces {
+@@ -2509,6 +2588,14 @@
+     if (shouldAnimate && previousWorkspace) {
+       animations.push(this.#crossfadeBackgrounds(kGlobalAnimationDuration));
+     }
++    if (!shouldAnimate && !onInit) {
++      // A swipe leaves the spaces where the fingers let go of them. With no
++      // animation to take them the rest of the way, put them there now: the
++      // swipe still counts as active when this switch ends, so nothing after
++      // it does.
++      this._organizeWorkspaceStripLocations(newWorkspace, true);
++      this.resetEssentialsPosition();
++    }
+     for (const element of document.querySelectorAll("zen-workspace")) {
+       if (element.classList.contains("zen-essentials-container")) {
+         continue;
+@@ -2851,7 +2938,7 @@
      this.workspaceIcons.activeIndex = workspace.uuid;
      await this.#animateTabs(
        workspace,
@@ -279,7 +295,7 @@
        tabToSelect,
        {
          previousWorkspaceIndex,
-@@ -2874,12 +2953,17 @@ class nsZenWorkspaces {
+@@ -2878,12 +2965,17 @@
        }
      }
  
@@ -303,7 +319,7 @@
        this._invalidateBookmarkContainers();
      }
  
-@@ -3007,16 +3091,22 @@ class nsZenWorkspaces {
+@@ -2991,16 +3083,22 @@
        let label =
          ContextualIdentityService.getUserContextLabel(containerTabId) ||
          "Default";
@@ -328,7 +344,7 @@
        containerTabId,
      };
      return workspace;
-@@ -3047,6 +3137,18 @@ class nsZenWorkspaces {
+@@ -3031,6 +3129,18 @@
          !child.hasAttribute("zen-essential")
      );
      let workspaceData = this.#createWorkspaceData(name, icon, containerTabId);
@@ -347,7 +363,7 @@
      if (!dontChange) {
        this.#prepareNewWorkspace(workspaceData);
        this.#createWorkspaceTabsSection(workspaceData, extraTabs);
-@@ -3111,13 +3213,20 @@ class nsZenWorkspaces {
+@@ -3095,13 +3205,20 @@
  
    #allPinnedContainers() {
      const containers = [];
@@ -375,7 +391,7 @@
      }
      return containers.length ? containers : [this.pinnedTabsContainer];
    }
-@@ -3301,6 +3410,7 @@ class nsZenWorkspaces {
+@@ -3285,6 +3402,7 @@
        isEmpty
      );
      document.documentElement.setAttribute("zen-has-empty-tab", isEmpty);
@@ -383,7 +399,7 @@
    }
  
    async onLocationChange(event) {
-@@ -3405,11 +3515,19 @@ class nsZenWorkspaces {
+@@ -3389,11 +3507,19 @@
    async contextDeleteWorkspace() {
      const workspaceId =
        this.#contextMenuData?.workspaceId || this.activeWorkspace;
@@ -405,7 +421,7 @@
        },
      ]);
      if (Services.prompt.confirm(window, title, body)) {
-@@ -3484,11 +3602,28 @@ class nsZenWorkspaces {
+@@ -3465,11 +3591,28 @@
  
    // Tab browser utilities
  
@@ -435,7 +451,7 @@
      if (
        triggeringPrincipal &&
        triggeringPrincipal.isAddonOrExpandedAddonPrincipal &&
-@@ -3580,6 +3715,24 @@ class nsZenWorkspaces {
+@@ -3561,6 +3704,24 @@
    }
  
    // Session restore functions
@@ -460,7 +476,7 @@
    get allStoredTabs() {
      if (this._allStoredTabs) {
        return this._allStoredTabs;
-@@ -3867,6 +4020,7 @@ class nsZenWorkspaces {
+@@ -3858,6 +4019,7 @@
          pinnedContainer.insertBefore(tab, pinnedContainer.lastChild);
        }
      }

@@ -11,4 +11,6 @@ prefs = [
   "zen.underpowered.freeze-grace-seconds=0",
 ]
 
+["browser_space_swipe.js"]
+
 ["browser_underpowered.js"]
