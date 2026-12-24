@@ -52,6 +52,36 @@ on:
         default: false
 
 jobs:
+  # The package is unpacked with pkgutil, which only macOS has.
+  mac-sdk:
+    name: Fetch the macOS SDK
+    runs-on: macos-26
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Cache the macOS SDK
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/mac-sdk/MacOSX.sdk.tar.gz
+          key: mac-sdk-${{ hashFiles('scripts/fetch_macos_sdk.py') }}
+
+      - name: Fetch the macOS SDK
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          set -ex
+          python3 scripts/fetch_macos_sdk.py ~/mac-sdk/MacOSX.sdk
+          COPYFILE_DISABLE=1 tar --no-xattrs -czf ~/mac-sdk/MacOSX.sdk.tar.gz -C ~/mac-sdk MacOSX.sdk
+
+      - name: Upload the macOS SDK
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-sdk
+          path: ~/mac-sdk/MacOSX.sdk.tar.gz
+          overwrite: true
+          retention-days: 3
+
   profile-key:
     name: Look up the PGO profile
     runs-on: ubuntu-latest
@@ -109,7 +139,7 @@ jobs:
 
   instrumented:
     name: macOS ${{ matrix.arch }} (instrumented)
-    needs: profile-key
+    needs: [mac-sdk, profile-key]
     if: needs.profile-key.outputs.cached != 'true'
     runs-on: ${{ vars.PEPPERMINT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 360
@@ -177,9 +207,9 @@ jobs:
 
   cross-build:
     name: macOS ${{ matrix.arch }} (cross)
-    needs: [profile-key, train]
+    needs: [mac-sdk, profile-key, train]
     # The training jobs are skipped when the profile is cached.
-    if: ${{ !cancelled() && needs.profile-key.result == 'success' }}
+    if: ${{ !cancelled() && needs.mac-sdk.result == 'success' && needs.profile-key.result == 'success' }}
     runs-on: ${{ vars.PEPPERMINT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 360
     strategy:
@@ -319,6 +349,9 @@ jobs:
         run: |
           brew install gnu-tar
           npm ci
+
+      - name: Install the macOS SDK
+        uses: ./.github/actions/peppermint-mac-sdk
 
       - name: Load Surfer CI setup
         run: npm run surfer -- ci --brand "$BRAND"

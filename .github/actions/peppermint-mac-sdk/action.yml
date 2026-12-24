@@ -1,0 +1,25 @@
+# Unpacks the macOS SDK that the mac-sdk job of peppermint-macos-build.yml
+# fetched into ~/mac-sdk, where configs/macos/mozconfig looks for it. Firefox's
+# own bootstrap cannot be relied on for this: Apple removes the package it is
+# pinned to once a newer one is out.
+name: Peppermint macOS SDK
+description: Install the macOS SDK fetched by the mac-sdk job
+
+runs:
+  using: composite
+  steps:
+    - name: Download the macOS SDK
+      uses: actions/download-artifact@v4
+      with:
+        name: macos-sdk
+        path: ~/mac-sdk
+
+    - name: Unpack the macOS SDK
+      shell: bash
+      run: |
+        set -ex
+        cd ~/mac-sdk
+        tar -xzf MacOSX.sdk.tar.gz
+        rm MacOSX.sdk.tar.gz
+        mv MacOSX.sdk "MacOSX$(jq -r .Version MacOSX.sdk/SDKSettings.json).sdk"
+        ls -d MacOSX[0-9]*.sdk

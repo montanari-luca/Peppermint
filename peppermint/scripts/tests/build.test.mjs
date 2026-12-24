@@ -85,6 +85,20 @@ test("the macOS release uses a PGO profile and survives without one", () => {
   assert.match(read("configs/macos/mozconfig"), /artifact\/merged\.profdata/);
 });
 
+test("every macOS release job gets the SDK from Zen's fetch script", () => {
+  // Apple removes the SDK that Firefox's own bootstrap is pinned to.
+  const workflow = read(".github/workflows/peppermint-macos-build.yml");
+  assert.match(workflow, /python3 scripts\/fetch_macos_sdk\.py/);
+  assert.match(workflow, /uses: \.\/\.github\/actions\/peppermint-mac-sdk/);
+  for (const needs of ["[mac-sdk, profile-key]", "[mac-sdk, profile-key, train]"]) {
+    assert.ok(workflow.includes(`needs: ${needs}`), needs);
+  }
+  assert.match(
+    read(".github/actions/peppermint-setup/action.yml"),
+    /if: inputs\.platform == 'darwin'\n\s+uses: \.\/\.github\/actions\/peppermint-mac-sdk/
+  );
+});
+
 test("the UI timings report the median and the worst case", () => {
   assert.equal(median([]), null);
   assert.equal(median([3, 1, 2]), 2);

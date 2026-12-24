@@ -1,7 +1,8 @@
 # Prepares an Ubuntu runner for a Peppermint build: system packages, Node,
 # the Firefox source, Rust, the imported patches and Firefox's bootstrap.
 # Used by peppermint-tests.yml, peppermint-linux-build.yml and the cross
-# builds in peppermint-macos-build.yml. The job checks the repository out
+# builds in peppermint-macos-build.yml (which need its mac-sdk job for
+# platform darwin). The job checks the repository out
 # first, and sets SURFER_FORCE_CANDIDATE=1 (src/ targets the candidate in
 # surfer.json, as local builds do).
 name: Peppermint build setup
@@ -88,6 +89,10 @@ runs:
     - name: Download Firefox
       shell: bash
       run: npm run download
+
+    - name: Install the macOS SDK
+      if: inputs.platform == 'darwin'
+      uses: ./.github/actions/peppermint-mac-sdk
 
     - name: Cache macOS cross tools
       if: inputs.platform == 'darwin'
