@@ -99,6 +99,39 @@ if test "$ZEN_RELEASE"; then
   ac_add_options --disable-crashreporter
 fi
 
+# Optimized local build (npm run build:fast): the compiler settings of a
+# release, without its packaging and signing rules, so an app installed from a
+# local build is as fast as a published one. peppermint/scripts/build.mjs sets
+# these variables. PM_PGO_DIR holds the profile, when there is one.
+if test "$PM_OPTIMIZED" && ! test "$ZEN_RELEASE"; then
+  ac_add_options --enable-release
+  ac_add_options --enable-optimize
+  ac_add_options --enable-rust-simd
+  ac_add_options --disable-debug-js-modules
+  ac_add_options --disable-tests
+
+  export MOZ_LTO=cross,thin
+  ac_add_options --enable-lto=cross,thin
+
+  if test "$PM_PGO_DIR"; then
+    ac_add_options --enable-profile-use=cross
+    ac_add_options --with-pgo-profile-path="$PM_PGO_DIR/merged.profdata"
+    ac_add_options --with-pgo-jarlog="$PM_PGO_DIR/en-US.log"
+  fi
+
+  if test "$(uname -s)" = "Darwin"; then
+    # Configure refuses cross-language LTO with Apple's linker.
+    ac_add_options --enable-linker=lld
+    if test "$(uname -m)" = "arm64"; then
+      export CFLAGS="$CFLAGS -mcpu=apple-m1"
+      export CXXFLAGS="$CXXFLAGS -mcpu=apple-m1"
+    fi
+  fi
+fi
+
+# Its own object directory, so development builds and tests keep theirs.
+test -z "$PM_OBJDIR" || mk_add_options MOZ_OBJDIR="$PM_OBJDIR"
+
 ac_add_options --with-unsigned-addon-scopes=app,system
 
 mk_add_options MOZ_DATA_REPORTING=

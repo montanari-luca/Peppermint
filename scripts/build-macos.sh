@@ -6,11 +6,15 @@
 #
 #   ./scripts/build-macos.sh
 #   ./scripts/build-macos.sh --package-only
+#   ./scripts/build-macos.sh --dev
+#
+# The app is optimized like a published release (npm run build:fast), because
+# it is the one you install and use: a development build is much slower. The
+# first optimized build takes a few hours; it has its own object directory, so
+# development builds are not affected.
 #
 # --package-only skips the compile and packages the build already on disk.
-# A release-optimized build (much slower, and it reclobbers the object
-# directory) is:
-#   ZEN_RELEASE=1 ./scripts/build-macos.sh
+# --dev packages the development build instead, to try a change quickly.
 
 set -euo pipefail
 
@@ -18,11 +22,20 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 PACKAGE_ONLY=0
-if [[ "${1:-}" == "--package-only" ]]; then
-  PACKAGE_ONLY=1
-elif [[ -n "${1:-}" ]]; then
-  echo "Usage: $0 [--package-only]" >&2
-  exit 1
+FAST=1
+for arg in "$@"; do
+  case "$arg" in
+    --package-only) PACKAGE_ONLY=1 ;;
+    --dev) FAST=0 ;;
+    *)
+      echo "Usage: $0 [--package-only] [--dev]" >&2
+      exit 1
+      ;;
+  esac
+done
+# ZEN_RELEASE=1 builds with CI's release rules, in the usual object directory.
+if [[ -n "${ZEN_RELEASE:-}" ]]; then
+  FAST=0
 fi
 
 log() {
@@ -115,6 +128,7 @@ PY
 # Created by scripts/build-macos.sh for a local build.
 ac_add_options --without-wasm-sandboxed-libraries
 ac_add_options --disable-debug-symbols
+ac_add_options --enable-bootstrap=-sccache
 EOF
   fi
 
@@ -175,11 +189,27 @@ PY
 
   ulimit -n 4096
   log "Building Peppermint ($jobs jobs). The first build can take a few hours."
-  npm run build -- --jobs "$jobs"
+  if [[ "$FAST" -eq 1 ]]; then
+    npm run build:fast -- --jobs "$jobs"
+  else
+    npm run build -- --jobs "$jobs"
+  fi
+fi
+
+if [[ "$FAST" -eq 1 ]]; then
+  # Packaging reads the same configuration as the build.
+  fast_env="$(node peppermint/scripts/build.mjs --fast --print-env)"
+  eval "$fast_env"
+  if [[ ! -d "$PM_OBJDIR/dist" ]]; then
+    echo "There is no optimized build in $PM_OBJDIR. Run $0 without --package-only, or with --dev." >&2
+    exit 1
+  fi
 fi
 
 obj_roots=("$ROOT/engine")
-if [[ -f "$ROOT/mozconfig" ]]; then
+if [[ "$FAST" -eq 1 ]]; then
+  obj_roots=("$PM_OBJDIR")
+elif [[ -f "$ROOT/mozconfig" ]]; then
   obj="$(sed -n 's/^mk_add_options MOZ_OBJDIR=//p' "$ROOT/mozconfig" | tail -1 | tr -d '"')"
   if [[ -n "$obj" ]]; then
     obj_roots+=("$obj")

@@ -4,6 +4,7 @@
 
 .dotbuild/
 obj/
+obj-fast/
 engine/
 firefox-*/
 node_modules/

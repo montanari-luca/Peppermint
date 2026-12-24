@@ -10,6 +10,8 @@
     "postinstall": "node scripts/patch-async-icns.mjs && node peppermint/scripts/setup-git.mjs",
     "build": "node peppermint/scripts/build.mjs",
     "prebuild": "node peppermint/scripts/check-path-budget.mjs && node scripts/run-python.mjs scripts/update_en_US_packs.py",
+    "build:fast": "node peppermint/scripts/build.mjs --fast",
+    "prebuild:fast": "node peppermint/scripts/check-path-budget.mjs && node scripts/run-python.mjs scripts/update_en_US_packs.py",
     "build:ui": "surfer build --ui",
     "prebuild:ui": "node peppermint/scripts/check-path-budget.mjs && node scripts/run-python.mjs scripts/update_en_US_packs.py",
     "start": "cd engine && node ../scripts/run-python.mjs ./mach run --noprofile",
@@ -43,6 +45,7 @@
     "ci": "surfer ci --brand release --display-version",
     "audit:fix-safe": "node scripts/npm-audit-safe-fix.mjs",
     "pm:branding": "node peppermint/scripts/build-branding.mjs",
+    "pm:perf": "node peppermint/scripts/perf-ui.mjs",
     "pm:record": "node peppermint/scripts/record-patch.mjs",
     "pm:verify": "node peppermint/scripts/verify.mjs compare peppermint/baseline/engine-snapshot.json --moves peppermint/baseline/moves.json --allow peppermint/baseline/allow.json"
   },
