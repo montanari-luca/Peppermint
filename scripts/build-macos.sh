@@ -13,8 +13,12 @@
 # profile-guided optimization. An optimized build takes an hour or more; it has
 # its own object directory, so development builds are not affected.
 #
-# --package-only skips the compile and packages the build already on disk.
-# --dev packages the development build instead, to try a change quickly.
+# --package-only skips the compile and packages the newest build on disk, the
+# optimized or the development one (npm run build).
+# --dev builds and packages the development build, to try a change quickly.
+#
+# An optimized app is written to dist/Peppermint.dmg and a development one to
+# dist/Peppermint-dev.dmg, so neither replaces the other.
 
 set -euo pipefail
 
@@ -88,8 +92,12 @@ if [[ "$PACKAGE_ONLY" -eq 0 ]]; then
     # shellcheck disable=SC1090
     source "$HOME/.cargo/env"
   fi
-  rustup toolchain install stable >/dev/null
-  rustup default stable >/dev/null
+  # Only when it is missing: updating Rust here would change it for every other
+  # project on this machine, and break it when the script is interrupted.
+  if ! rustup run stable rustc --version >/dev/null 2>&1; then
+    rustup toolchain install stable >/dev/null
+    rustup default stable >/dev/null
+  fi
 
   install_cbindgen=0
   if ! need_cmd cbindgen; then
@@ -196,23 +204,52 @@ PY
   fi
 fi
 
+dev_obj=""
+if [[ -f "$ROOT/mozconfig" ]]; then
+  dev_obj="$(sed -n 's/^mk_add_options MOZ_OBJDIR=//p' "$ROOT/mozconfig" | tail -1 | tr -d '"')"
+fi
+
+# Every full build rewrites build/application.ini in its object directory.
+newest_stamp() {
+  local newest="" stamp
+  for stamp in "$@"; do
+    if [[ -f "$stamp" && ( -z "$newest" || "$stamp" -nt "$newest" ) ]]; then
+      newest="$stamp"
+    fi
+  done
+  printf '%s' "$newest"
+}
+
 if [[ "$FAST" -eq 1 ]]; then
   # Packaging reads the same configuration as the build.
   fast_env="$(node peppermint/scripts/build.mjs --fast --print-env)"
-  eval "$fast_env"
-  if [[ ! -d "$PM_OBJDIR/dist" ]]; then
-    echo "There is no optimized build in $PM_OBJDIR. Run $0 without --package-only, or with --dev." >&2
-    exit 1
+  fast_obj="$(eval "$fast_env" && printf '%s' "$PM_OBJDIR")"
+  if [[ "$PACKAGE_ONLY" -eq 1 ]]; then
+    fast_stamp="$fast_obj/build/application.ini"
+    stamp="$(newest_stamp "$fast_stamp" "${dev_obj:-/nonexistent}/build/application.ini" "$ROOT"/engine/obj-*/build/application.ini)"
+    if [[ -z "$stamp" ]]; then
+      echo "There is no build to package. Run $0 without --package-only." >&2
+      exit 1
+    fi
+    if [[ "$stamp" != "$fast_stamp" ]]; then
+      FAST=0
+    fi
   fi
 fi
 
 obj_roots=("$ROOT/engine")
+output="$ROOT/dist/Peppermint.dmg"
 if [[ "$FAST" -eq 1 ]]; then
+  eval "$fast_env"
   obj_roots=("$PM_OBJDIR")
-elif [[ -f "$ROOT/mozconfig" ]]; then
-  obj="$(sed -n 's/^mk_add_options MOZ_OBJDIR=//p' "$ROOT/mozconfig" | tail -1 | tr -d '"')"
-  if [[ -n "$obj" ]]; then
-    obj_roots+=("$obj")
+  log "Using the optimized build in $PM_OBJDIR"
+else
+  if [[ -n "$dev_obj" ]]; then
+    obj_roots+=("$dev_obj")
+  fi
+  if [[ -z "${ZEN_RELEASE:-}" ]]; then
+    output="$ROOT/dist/Peppermint-dev.dmg"
+    log "Using the development build in ${dev_obj:-engine}. It is less optimized than npm run build:fast"
   fi
 fi
 
@@ -288,7 +325,6 @@ if app="$(find_app)"; then
 fi
 
 mkdir -p "$ROOT/dist"
-output="$ROOT/dist/Peppermint.dmg"
 rm -f "$output"
 
 if [[ -n "$app" ]]; then

@@ -3,7 +3,9 @@
 // file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -20,7 +22,7 @@ const root = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "../../.."
 );
-const read = file => fs.readFileSync(path.join(root, file), "utf8");
+const read = file => fs.readFileSync(path.resolve(root, file), "utf8");
 
 test("local builds get a job count that fits the machine", () => {
   assert.equal(defaultJobs(10, 16 * 1024 ** 3), 4);
@@ -42,6 +44,81 @@ test("optimized builds never share the development object directory", () => {
   );
   assert.match(read(".gitignore"), /^obj-fast\/$/m);
 });
+
+test(
+  "build-macos.sh --package-only packages the newest build there is",
+  { skip: process.platform === "win32" },
+  t => {
+    const dir = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), "pm-package-"))
+    );
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const write = (file, text, mode = 0o644) => {
+      const target = path.join(dir, file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, text, { mode });
+    };
+    const addBuild = (objdir, minute) => {
+      write(`${objdir}/build/application.ini`, "");
+      write(`${objdir}/dist/peppermint/Peppermint.app/name`, objdir);
+      const time = new Date(2026, 0, 1, 0, minute);
+      fs.utimesSync(
+        path.join(dir, objdir, "build/application.ini"),
+        time,
+        time
+      );
+    };
+    // Stands in for mach and codesign: the image is the name of the build.
+    write(
+      "engine/mach",
+      '#!/bin/sh\nif [ "$1" = python ]; then cat "$6/Peppermint.app/name" > "$7"; fi\n',
+      0o755
+    );
+    write("bin/codesign", "#!/bin/sh\n", 0o755);
+    for (const file of [
+      "scripts/build-macos.sh",
+      "peppermint/scripts/build.mjs",
+      "surfer.json",
+    ]) {
+      write(file, read(file), 0o755);
+    }
+    write(
+      "mozconfig",
+      `mk_add_options MOZ_OBJDIR=${dir}/obj\ntest -z "$PM_OBJDIR" || mk_add_options MOZ_OBJDIR="$PM_OBJDIR"\n`
+    );
+    const run = (...options) => {
+      fs.rmSync(path.join(dir, "dist"), { recursive: true, force: true });
+      const env = {
+        ...process.env,
+        PATH: `${dir}/bin:${process.env.PATH}`,
+        ZEN_RELEASE: "",
+      };
+      const { status, stderr } = spawnSync(
+        "bash",
+        ["scripts/build-macos.sh", "--package-only", ...options],
+        { cwd: dir, env, encoding: "utf8" }
+      );
+      const images = fs.existsSync(path.join(dir, "dist"))
+        ? fs
+            .readdirSync(path.join(dir, "dist"))
+            .map(name => [name, read(path.join(dir, "dist", name))])
+        : [];
+      return { status, stderr, images };
+    };
+
+    const none = run();
+    assert.equal(none.status, 1);
+    assert.match(none.stderr, /no build to package/);
+
+    addBuild("obj", 1);
+    assert.deepEqual(run().images, [["Peppermint-dev.dmg", "obj"]]);
+    addBuild("obj-fast", 2);
+    assert.deepEqual(run().images, [["Peppermint.dmg", "obj-fast"]]);
+    assert.deepEqual(run("--dev").images, [["Peppermint-dev.dmg", "obj"]]);
+    addBuild("obj", 3);
+    assert.deepEqual(run().images, [["Peppermint-dev.dmg", "obj"]]);
+  }
+);
 
 test("the newest profile that still exists is used", () => {
   const artifacts = [
