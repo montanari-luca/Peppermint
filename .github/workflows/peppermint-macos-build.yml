@@ -4,6 +4,12 @@
 # peppermint.macos-universal.dmg. Called by peppermint-release.yml; can also
 # run on its own.
 #
+# The builds are profile-guided (PGO), as Firefox's and Zen's are: an
+# instrumented build runs Zen's UI tour and Firefox's pages on real Macs, and
+# the compiler then favours the code that ran. The profile is cached per
+# Firefox version, so most runs skip the first two jobs. Without a profile the
+# build goes on with link-time optimization only, and says so in a warning.
+#
 # Signing uses the optional secrets of the "signing" environment
 # (MACOS_CERT_P12_BASE64, MACOS_CERT_PASSWORD, MACOS_NOTARY_KEY_P8_BASE64,
 # MACOS_NOTARY_KEY_ID, MACOS_NOTARY_ISSUER_ID, MACOS_PROVISIONING_PROFILE_BASE64).
@@ -39,10 +45,141 @@ on:
         required: false
         type: boolean
         default: true
+      retrain:
+        description: Make a new PGO profile even if one is cached
+        required: false
+        type: boolean
+        default: false
 
 jobs:
+  profile-key:
+    name: Look up the PGO profile
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.key.outputs.version }}
+      firefox: ${{ steps.key.outputs.firefox }}
+      prefix: ${{ steps.key.outputs.prefix }}
+      cached: ${{ steps.probe.outputs.cached }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The same recipe as Zen's pgo-cache job in build.yml.
+      - name: Build the cache key
+        id: key
+        env:
+          INPUTS_HASH: ${{ hashFiles('src/zen/common/sys/ZenPGOTraining.sys.mjs', 'src/build/pgo/profileserver-py.patch', 'src/testing/profiles/profileserver/user-js.patch') }}
+        run: |
+          firefox="$(node -p "const v = require('./surfer.json').version; v.candidate || v.version")"
+          {
+            echo "version=$(node -p "require('./peppermint/identity.json').displayVersion")"
+            echo "firefox=$firefox"
+            echo "prefix=pgo-profdata-v2-ff$firefox-${INPUTS_HASH:0:12}-macos"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Look up the x86_64 profile
+        id: x86
+        uses: actions/cache/restore@v5
+        with:
+          key: ${{ steps.key.outputs.prefix }}-x86_64
+          path: ~/artifact
+          lookup-only: true
+
+      - name: Look up the arm64 profile
+        id: arm
+        uses: actions/cache/restore@v5
+        with:
+          key: ${{ steps.key.outputs.prefix }}-aarch64
+          path: ~/artifact
+          lookup-only: true
+
+      - name: Decide whether to train
+        id: probe
+        env:
+          X86: ${{ steps.x86.outputs.cache-hit }}
+          ARM: ${{ steps.arm.outputs.cache-hit }}
+          RETRAIN: ${{ github.event.inputs.retrain }}
+        run: |
+          cached=false
+          if [[ "$X86" == true && "$ARM" == true && "$RETRAIN" != true ]]; then
+            cached=true
+          fi
+          echo "cached=$cached" >> "$GITHUB_OUTPUT"
+          echo "PGO profile cached: $cached" >> "$GITHUB_STEP_SUMMARY"
+
+  instrumented:
+    name: macOS ${{ matrix.arch }} (instrumented)
+    needs: profile-key
+    if: needs.profile-key.outputs.cached != 'true'
+    runs-on: ${{ vars.PEPPERMINT_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 360
+    # A release without a profile is slower, not broken.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, aarch64]
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      SURFER_FORCE_CANDIDATE: "1"
+      ARCH: ${{ matrix.arch }}
+      SURFER_COMPAT: ${{ matrix.arch }}
+      ZEN_GA_GENERATE_PROFILE: "1"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up the build
+        uses: ./.github/actions/peppermint-setup
+        with:
+          platform: darwin
+          arch: ${{ matrix.arch }}
+          brand: ${{ inputs.brand }}
+          sccache: ${{ inputs.use_sccache && 'true' || 'false' }}
+          language-packs: "false"
+
+      - name: Build
+        env:
+          ZEN_RELEASE_BRANCH: ${{ inputs.brand }}
+        run: |
+          export SURFER_PLATFORM=darwin ZEN_CROSS_COMPILING=1
+          bash .github/workflows/src/release-build.sh
+
+      - name: Package
+        run: |
+          set -ex
+          export SURFER_PLATFORM=darwin ZEN_CROSS_COMPILING=1 ZEN_RELEASE=1
+          cd engine
+          ./mach package
+          mv "obj-$ARCH-apple-darwin"/dist/*.dmg "../zen-macos-pgo-stage1-$ARCH.dmg"
+
+      # The names macos-profile-build.yml looks for.
+      - name: Upload the instrumented app
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-pgo-stage1-${{ matrix.arch }}
+          path: zen-macos-pgo-stage1-${{ matrix.arch }}.dmg
+          retention-days: 1
+          if-no-files-found: error
+
+  train:
+    name: Train the PGO profile
+    needs: [profile-key, instrumented]
+    if: ${{ !cancelled() && needs.profile-key.result == 'success' && needs.profile-key.outputs.cached != 'true' }}
+    uses: ./.github/workflows/macos-profile-build.yml
+    with:
+      build-version: ${{ needs.profile-key.outputs.version }}
+      release-branch: ${{ inputs.brand }}
+      pgo-cache-key-prefix: ${{ needs.profile-key.outputs.prefix }}
+      allow-failure: true
+      force-candidate: true
+
   cross-build:
     name: macOS ${{ matrix.arch }} (cross)
+    needs: [profile-key, train]
+    # The training jobs are skipped when the profile is cached.
+    if: ${{ !cancelled() && needs.profile-key.result == 'success' }}
     runs-on: ${{ vars.PEPPERMINT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 360
     strategy:
@@ -66,11 +203,51 @@ jobs:
           brand: ${{ inputs.brand }}
           sccache: ${{ inputs.use_sccache && 'true' || 'false' }}
 
+      - name: Restore the cached PGO profile
+        if: needs.profile-key.outputs.cached == 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@v5
+        with:
+          key: ${{ needs.profile-key.outputs.prefix }}-${{ matrix.arch }}
+          path: ~/artifact
+
+      - name: Download the new PGO profile
+        if: needs.profile-key.outputs.cached != 'true'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: macos-profdata-${{ matrix.arch }}
+          path: ~/artifact
+
+      # configs/macos/mozconfig reads the profile from ~/artifact, unless
+      # ZEN_GA_DISABLE_PGO is set.
+      - name: Check the PGO profile
+        id: pgo
+        run: |
+          if [[ -s ~/artifact/merged.profdata && -s ~/artifact/en-US.log ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            ls -l ~/artifact
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "ZEN_GA_DISABLE_PGO=1" >> "$GITHUB_ENV"
+            echo "::warning::No PGO profile for $ARCH: this build only has link-time optimization and will be slower"
+          fi
+
+      # Local optimized builds (npm run build:fast) fetch it by this name.
+      - name: Keep the PGO profile for local builds
+        if: steps.pgo.outputs.found == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: peppermint-pgo-ff${{ needs.profile-key.outputs.firefox }}-macos-${{ matrix.arch }}
+          path: |
+            ~/artifact/merged.profdata
+            ~/artifact/en-US.log
+          retention-days: 30
+
       - name: Build
         env:
           SURFER_COMPAT: ${{ matrix.arch }}
           ZEN_RELEASE_BRANCH: ${{ inputs.brand }}
-          ZEN_GA_DISABLE_PGO: "1"
           ZEN_SAFEBROWSING_API_KEY: ${{ secrets.ZEN_SAFEBROWSING_API_KEY }}
           ZEN_MOZILLA_API_KEY: ${{ secrets.ZEN_MOZILLA_API_KEY }}
           ZEN_GOOGLE_LOCATION_SERVICE_API_KEY: ${{ secrets.ZEN_GOOGLE_LOCATION_SERVICE_API_KEY }}
@@ -92,7 +269,6 @@ jobs:
       - name: Package
         env:
           SURFER_COMPAT: ${{ matrix.arch }}
-          ZEN_GA_DISABLE_PGO: "1"
         run: |
           set -ex
           export SURFER_PLATFORM=darwin ZEN_CROSS_COMPILING=1 ZEN_RELEASE=1
@@ -112,6 +288,7 @@ jobs:
   universal:
     name: macOS universal
     needs: cross-build
+    if: ${{ !cancelled() && needs.cross-build.result == 'success' }}
     runs-on: ${{ vars.PEPPERMINT_MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 120
     environment: signing
