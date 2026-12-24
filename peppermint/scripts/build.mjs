@@ -42,7 +42,8 @@ const GB_PER_JOB = 4;
 const CORES_LEFT_FREE = 2;
 const NICENESS = 10;
 const PROFILE_FILES = ["merged.profdata", "en-US.log"];
-const OBJDIR_LINE = 'test -z "$PM_OBJDIR" || mk_add_options MOZ_OBJDIR="$PM_OBJDIR"';
+const OBJDIR_LINE =
+  'test -z "$PM_OBJDIR" || mk_add_options MOZ_OBJDIR="$PM_OBJDIR"';
 
 export function defaultJobs(
   cpus = os.cpus().length,

@@ -1,6 +1,6 @@
 # Releasing Peppermint
 
-Releases are built, tested, signed and published by `.github/workflows/peppermint-release.yml`. Nothing is built on a laptop: the local scripts (`scripts/build-macos.sh`, `scripts/build-windows.ps1`) are for development builds only, and they leave out the wasm library sandbox to build faster.
+Releases are built, tested, signed and published by `.github/workflows/peppermint-release.yml`. Nothing is built on a laptop: the local scripts (`scripts/build-macos.sh`, `scripts/build-windows.ps1`) are for your own machine only, and they leave out the wasm library sandbox to build faster.
 
 ## One-time setup
 
@@ -32,6 +32,15 @@ Releases are built, tested, signed and published by `.github/workflows/peppermin
 4. Download the draft's files and check them: install the previous release on each platform, then the new one, and confirm the app starts and your profile is intact.
 5. Run the workflow again with dry run off (or push the tag `BETA-<version>`, or `v<version>` for Stable). Approve the publish job when it asks.
 6. The publish job publishes the release, writes and signs `peppermint.json`, pushes it to `MintFlow-Releases`, then waits until the live file, its signature and every download match. Installed copies pick the update up within six hours.
+
+## The macOS PGO profile
+
+The macOS build is profile-guided: the compiler favours the code that ran in a training session, as Firefox's and Zen's releases do. `peppermint-macos-build.yml` makes the profile itself (an instrumented build, then `macos-profile-build.yml` runs Zen's UI tour and Firefox's pages on real Macs) and caches it until the Firefox version or the training files change.
+
+- The first run for a new Firefox version takes several hours longer. Run **Peppermint macOS build** by hand after merging a Firefox update, so the release finds the profile ready.
+- If the training fails, the release still builds, with link-time optimization only and a warning in the run summary. Rerun with **retrain** on to try again.
+- Local optimized builds (`npm run build:fast`) download the profile from the last run (artifact `peppermint-pgo-ff<version>-macos-<arch>`, kept 30 days).
+- The macOS SDK comes from Zen's `scripts/fetch_macos_sdk.py`. If its download fails with 403, Apple has removed that version: merge Zen, which updates the address.
 
 ## Rotating the update key
 

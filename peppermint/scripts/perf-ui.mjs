@@ -25,7 +25,7 @@
  *             animation keeps frames coming, so an idle moment is not a gap
  */
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import net from "node:net";
@@ -302,9 +302,15 @@ class Browser {
     fs.writeFileSync(
       path.join(this.#profile, "user.js"),
       Object.entries(PREFS)
-        .map(([name, value]) => `user_pref("${name}", ${JSON.stringify(value)});`)
+        .map(
+          ([name, value]) => `user_pref("${name}", ${JSON.stringify(value)});`
+        )
         .join("\n")
     );
+  }
+
+  get pid() {
+    return this.#child.pid;
   }
 
   async start() {
@@ -411,6 +417,32 @@ async function launchTimes() {
     firstPaint: (info.firstPaint2 ?? info.firstPaint) - info.process,
     restored: info.sessionRestored - info.process,
   };
+}
+
+/**
+ * The highest thread priority in the GPU process, where frames are drawn. macOS
+ * gives an app's UI 46 or 47 and caps processes it does not see as UI at 31;
+ * src/peppermint/frame-priority/ lifts that cap.
+ */
+function readDrawingPriority(pid) {
+  if (process.platform !== "darwin") {
+    return null;
+  }
+  const ps = (...args) =>
+    spawnSync("/bin/ps", args, { encoding: "utf8" }).stdout.split("\n");
+  const gpu = ps("-Ao", "pid=,ppid=,command=")
+    .map(line => line.trim().split(/\s+/))
+    .find(fields => fields[1] === String(pid) && fields.at(-1) === "gpu");
+  if (!gpu) {
+    return null;
+  }
+  // The state column is the priority and a letter for the policy, as in 46T.
+  // Real-time threads (R) are not part of drawing.
+  return Math.max(
+    ...ps("-M", "-p", gpu[0]).map(line =>
+      Number(line.match(/\s(\d+)T\s/)?.[1] ?? 0)
+    )
+  );
 }
 
 async function startProfiler() {
@@ -542,6 +574,7 @@ async function main() {
       for (const [name, samples] of Object.entries(results)) {
         run.actions[name] = summarize(samples);
       }
+      run.drawingPriority = readDrawingPriority(browser.pid);
       await browser.quit();
     }
     for (let i = 0; i < options.launches; i++) {
@@ -579,14 +612,20 @@ async function main() {
         `${label.padEnd(16)}${ms(median(values))}${ms(Math.max(...values))}`
       );
     }
+    if (run.drawingPriority) {
+      const low =
+        run.drawingPriority <= 31 ? " (same as any background job)" : "";
+      console.log(`Drawing runs at priority ${run.drawingPriority}${low}`);
+    }
   }
   if (options.json) {
     fs.writeFileSync(
       options.json,
       `${JSON.stringify(
-        runs.map(({ app, refresh, actions, launches }) => ({
+        runs.map(({ app, refresh, actions, launches, drawingPriority }) => ({
           app,
           refresh,
+          drawingPriority,
           actions,
           launches,
         })),

@@ -6,6 +6,8 @@ Peppermint is a Firefox-based browser maintained as a fork of Zen (zen-browser/d
 
 - `npm run import`: generate prefs, apply Zen patches (adapted to the pinned Firefox when needed), apply Peppermint overlay patches, copy locale packs. Run it after every change and fix any error.
 - `npm run build:ui`: rebuild the UI only. `npm run build`: full rebuild (needed for C++, `moz.build` or new `.patch` changes). `npm run build` caps parallel jobs to the machine (one per 4 GB of RAM, two cores free, lower priority; CI keeps every core). Override with `PM_BUILD_JOBS=<n>` or `-- -j <n>`. Each `npm run import` touches every patched file, so only re-run it after changing patches, `src/` build files or prefs.
+- `npm run build:fast`: the optimized build (LTO, plus the PGO profile of the last macOS CI build when there is one) in its own `obj-fast`. This is the one to install and to judge speed by; `obj` is a development build and noticeably slower. `scripts/build-macos.sh` packages it (`--dev` packages `obj`).
+- `npm run pm:perf -- [--app <app>]...`: time tab and space switches, the sidebar, the address bar, refocus and launch, with a throwaway profile (opens windows for about 30 seconds a launch). Give two apps to compare them. `--profile <file>` records the actions for profiler.firefox.com.
 - `npm test -- <suite> --headless`: run `peppermint/tests/<suite>` or `zen/tests/<suite>`.
 - `npm run pm:record -- <engine path> <feature>`: save an edit to a Zen or Firefox file as an overlay patch.
 - `npm run pm:verify`: compare the engine with the pre-restructure snapshot (differences are expected after intentional changes).

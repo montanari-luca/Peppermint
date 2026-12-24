@@ -78,7 +78,11 @@ test("the macOS release uses a PGO profile and survives without one", () => {
   const build = job("cross-build");
   assert.ok(!/ZEN_GA_DISABLE_PGO: /.test(build), "PGO is not turned off");
   assert.match(build, /echo "ZEN_GA_DISABLE_PGO=1" >> "\$GITHUB_ENV"/);
-  assert.match(build, /if: \$\{\{ !cancelled\(\)/, "it runs if training failed");
+  assert.match(
+    build,
+    /if: \$\{\{ !cancelled\(\)/,
+    "it runs if training failed"
+  );
   assert.match(job("instrumented"), /continue-on-error: true/);
   assert.match(job("train"), /allow-failure: true/);
   // The folder the workflow fills is the one the build reads.
@@ -90,7 +94,10 @@ test("every macOS release job gets the SDK from Zen's fetch script", () => {
   const workflow = read(".github/workflows/peppermint-macos-build.yml");
   assert.match(workflow, /python3 scripts\/fetch_macos_sdk\.py/);
   assert.match(workflow, /uses: \.\/\.github\/actions\/peppermint-mac-sdk/);
-  for (const needs of ["[mac-sdk, profile-key]", "[mac-sdk, profile-key, train]"]) {
+  for (const needs of [
+    "[mac-sdk, profile-key]",
+    "[mac-sdk, profile-key, train]",
+  ]) {
     assert.ok(workflow.includes(`needs: ${needs}`), needs);
   }
   assert.match(
