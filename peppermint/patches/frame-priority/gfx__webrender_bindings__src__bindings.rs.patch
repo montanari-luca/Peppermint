@@ -1,0 +1,35 @@
+--- a/gfx/webrender_bindings/src/bindings.rs
++++ b/gfx/webrender_bindings/src/bindings.rs
+@@ -991,9 +991,24 @@
+ /// Simple implementation of the WR ProfilerHooks trait to allow profile
+ /// markers to be seen in the Gecko profiler.
+ struct GeckoProfilerHooks;
++
++#[cfg(target_os = "macos")]
++extern "C" {
++    fn peppermint_raise_frame_thread();
++}
++
++/// Gives a thread that frames wait for the priority of UI work. The names of
++/// the threads for low-priority transactions contain "LP#".
++fn raise_frame_thread(_thread_name: &str) {
++    #[cfg(target_os = "macos")]
++    if !_thread_name.contains("LP#") {
++        unsafe { peppermint_raise_frame_thread() };
++    }
++}
+ 
+ impl ProfilerHooks for GeckoProfilerHooks {
+     fn register_thread(&self, thread_name: &str) {
++        raise_frame_thread(thread_name);
+         gecko_profiler::register_thread(thread_name);
+     }
+ 
+@@ -1219,6 +1234,7 @@
+                 }
+             }
+             let name = thread_name(idx);
++            raise_frame_thread(&name);
+             register_thread_with_profiler(name.clone());
+             gecko_profiler::register_thread(&name);
+         })

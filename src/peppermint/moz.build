@@ -13,6 +13,7 @@ DIRS += [
     "cookie-consent",
     "feature-tour",
     "features",
+    "frame-priority",
     "ghost-mode",
     "homepage",
     "isolated-spaces",

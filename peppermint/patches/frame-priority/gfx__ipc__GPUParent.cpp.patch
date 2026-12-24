@@ -1,0 +1,23 @@
+--- a/gfx/ipc/GPUParent.cpp
++++ b/gfx/ipc/GPUParent.cpp
+@@ -68,6 +68,9 @@
+ #include "nscore.h"
+ #include "prenv.h"
+ #include "skia/include/core/SkGraphics.h"
++#if defined(XP_MACOSX)
++#  include "mozilla/PeppermintFramePriority.h"
++#endif
+ #if defined(XP_MACOSX) && defined(MOZ_SANDBOX)
+ #  include "mozilla/SandboxSettings.h"
+ #endif
+@@ -232,6 +235,10 @@
+   mozilla::ipc::SetThisProcessName("GPU Process");
+ #endif  // XP_MACOSX && MOZ_SANDBOX
+ 
++#if defined(XP_MACOSX)
++  PeppermintKeepDrawingRole();
++#endif
++
+   return true;
+ }
+ 

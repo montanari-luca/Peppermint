@@ -1,0 +1,17 @@
+--- a/servo/components/style/global_style_data.rs
++++ b/servo/components/style/global_style_data.rs
+@@ -89,6 +89,14 @@
+ 
+ fn thread_startup(_index: usize) {
+     thread_state::initialize_layout_worker_thread();
++    // The main thread waits for these threads whenever it restyles the UI.
++    #[cfg(all(feature = "gecko", target_os = "macos"))]
++    unsafe {
++        unsafe extern "C" {
++            fn peppermint_raise_frame_thread();
++        }
++        peppermint_raise_frame_thread();
++    }
+     #[cfg(feature = "gecko")]
+     unsafe {
+         bindings::Gecko_SetJemallocThreadLocalArena(true);

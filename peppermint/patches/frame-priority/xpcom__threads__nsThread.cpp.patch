@@ -1,0 +1,21 @@
+--- a/xpcom/threads/nsThread.cpp
++++ b/xpcom/threads/nsThread.cpp
+@@ -87,6 +87,7 @@
+ #endif
+ 
+ #ifdef XP_MACOSX
++#  include "mozilla/PeppermintFramePriority.h"
+ #  include <mach/mach.h>
+ #  include <mach/thread_policy.h>
+ #  include <sys/qos.h>
+@@ -406,6 +407,10 @@
+     // It may make sense to do this on all versions of macOS.
+     pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
+   }
++  if (initData->name.EqualsLiteral("Compositor") ||
++      initData->name.EqualsLiteral("Renderer")) {
++    peppermint_raise_frame_thread();
++  }
+ #endif
+ 
+   // Inform the ThreadManager
