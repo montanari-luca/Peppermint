@@ -37,6 +37,20 @@ runs:
       with:
         tool-cache: false
 
+    # The step above also deletes the runner's own swap. Firefox's largest Rust
+    # crate next to four C++ compilers needs more than the 16 GB of a hosted
+    # runner, and GitHub then ends the job with nothing but "The runner has
+    # received a shutdown signal".
+    - name: Add swap space
+      shell: bash
+      run: |
+        set -ex
+        sudo fallocate -l 16G /peppermint-swap
+        sudo chmod 600 /peppermint-swap
+        sudo mkswap /peppermint-swap
+        sudo swapon /peppermint-swap
+        free -h
+
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:

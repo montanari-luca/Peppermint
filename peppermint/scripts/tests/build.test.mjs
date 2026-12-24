@@ -106,6 +106,12 @@ test("every macOS release job gets the SDK from Zen's fetch script", () => {
   );
 });
 
+test("CI builds have swap space, which freeing the disk removes", () => {
+  const steps = read(".github/actions/peppermint-setup/action.yml");
+  const freed = steps.indexOf("jlumbroso/free-disk-space");
+  assert.ok(freed > 0 && steps.indexOf("sudo swapon") > freed);
+});
+
 test("the UI timings report the median and the worst case", () => {
   assert.equal(median([]), null);
   assert.equal(median([3, 1, 2]), 2);

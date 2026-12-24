@@ -53,6 +53,6 @@ Never remove a key that the currently installed releases need: a client that tru
 ## When something fails
 
 - **prepare**: the error says which check failed (version mismatch between `identity.json` and `surfer.json`, commit not on `mine`, version not newer than the published one, tag already published, no update key).
-- **A build**: rerun the failed job. Builds close to 6 hours need sccache warm (a second run is faster) or `PEPPERMINT_RUNNER`.
+- **A build**: rerun the failed job. "The runner has received a shutdown signal" usually means it ran out of memory: check that the "Add swap space" step ran. Builds close to 6 hours need sccache warm (a second run is faster) or `PEPPERMINT_RUNNER`.
 - **tests**: the run summary lists each suite; logs are in the `peppermint-test-logs` artifact.
 - **check-live times out**: raw.githubusercontent.com can lag; the browser retries a mismatched signature once after ten minutes, and again at the next check.
