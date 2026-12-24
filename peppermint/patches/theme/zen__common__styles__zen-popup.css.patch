@@ -32,7 +32,7 @@
      --zen-toast-padding: 6px;
      --zen-toast-max-height: 42px;
      @media (-moz-platform: macos) {
-@@ -338,12 +339,38 @@
+@@ -338,11 +339,37 @@
      font-weight: var(--font-weight-semibold);
      align-items: center;
      width: max-content;
@@ -43,7 +43,7 @@
      max-height: var(--zen-toast-max-height);
      min-height: var(--zen-toast-max-height);
      font-size: var(--zen-font-size-14);
- 
++
 +    &[frosted] {
 +      background: var(--zen-popup-background-solid);
 +      color: var(--zen-popup-foreground);
@@ -68,11 +68,10 @@
 +      fill: var(--icon-color-success);
 +      stroke: var(--icon-color-success);
 +    }
-+
+ 
      & .description {
        opacity: var(--zen-opacity-60);
-       font-size: smaller;
-@@ -385,6 +412,20 @@
+@@ -385,6 +412,35 @@
          width: var(--zen-size-14);
          opacity: var(--zen-opacity-60);
        }
@@ -88,6 +87,21 @@
 +
 +        & .toolbarbutton-icon {
 +          display: none;
++        }
++      }
++
++      &.zen-toast-dismiss {
++        appearance: none;
++        margin: 0;
++        border-radius: var(--zen-border-radius-6);
++        list-style-image: url("chrome://browser/skin/zen-icons/close.svg");
++
++        &:hover {
++          background: color-mix(in srgb, currentColor 10%, transparent);
++        }
++
++        &:active:hover {
++          background: color-mix(in srgb, currentColor 16%, transparent);
 +        }
 +      }
      }

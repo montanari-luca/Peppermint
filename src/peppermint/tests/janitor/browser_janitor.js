@@ -550,6 +550,66 @@ function waitForNoToasts() {
   );
 }
 
+function offerToast() {
+  return document
+    .querySelector(
+      '#zen-toast-container [data-l10n-id="peppermint-janitor-offer"]'
+    )
+    ?.closest(".zen-toast");
+}
+
+function resetOffer() {
+  Services.prefs.clearUserPref(PREFS.enabled);
+  Services.prefs.clearUserPref(PREFS.prompted);
+}
+
+add_task(async function test_offer_dismissed() {
+  await waitForNoToasts();
+  await PeppermintJanitor.offer(window);
+  const toast = offerToast();
+  Assert.ok(toast, "The question is a toast");
+  Assert.ok(toast.hasAttribute("persistent"), "It waits for an answer");
+  Assert.ok(!window.gDialogBox.isOpen, "No dialog blocks the window");
+  Assert.ok(
+    PeppermintJanitor.shouldPrompt(),
+    "Unanswered, it is asked again on the next launch"
+  );
+
+  toast.querySelector(".zen-toast-dismiss").doCommand();
+  await waitForNoToasts();
+  Assert.ok(!Services.prefs.getBoolPref(PREFS.enabled), "The Janitor is off");
+  Assert.ok(!PeppermintJanitor.shouldPrompt(), "It is not asked again");
+  await PeppermintJanitor.offer(window);
+  Assert.ok(!offerToast(), "An answered question does not come back");
+  resetOffer();
+});
+
+add_task(async function test_offer_accepted() {
+  const machine = await fixtureMachine("offer");
+  await PeppermintJanitor.offer(window, {
+    run: pipelineOptions(machine, { groups: ["temp"] }),
+  });
+  offerToast().querySelector("#peppermint-janitor-offer-button").doCommand();
+  Assert.ok(Services.prefs.getBoolPref(PREFS.enabled), "The Janitor is on");
+  Assert.ok(Services.prefs.getBoolPref(PREFS.prompted), "It is answered");
+  Assert.ok(PeppermintJanitor.running, "It cleans right away");
+  // Joins the run the button started.
+  await PeppermintJanitor.run(pipelineOptions(machine, { groups: [] }));
+  Assert.ok(!(await exists(machine.tmpJunk)), "Temp junk is gone");
+  await waitForNoToasts();
+  resetOffer();
+});
+
+add_task(async function test_offer_answered_in_settings() {
+  await PeppermintJanitor.offer(window);
+  Assert.ok(offerToast(), "The question is up");
+  Services.prefs.setBoolPref(PREFS.enabled, true);
+  await waitForNoToasts();
+  Services.prefs.setBoolPref(PREFS.enabled, false);
+  Assert.ok(!PeppermintJanitor.shouldPrompt(), "Turning it off is final");
+  resetOffer();
+});
+
 add_task(async function test_toasts_show_together_one_per_group() {
   await waitForNoToasts();
   const machine = await fixtureMachine("toasts");

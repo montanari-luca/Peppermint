@@ -47,6 +47,15 @@
   display: none;
 }
 
+/* The homepage covers the whole tab box, and toasts live inside it. Without a
+   stacking layer of its own, the box still goes under the homepage while its
+   toasts go over it, where they can be read and clicked. A view transition
+   name (Firefox's, for its sidebar animation) makes a layer too. */
+#tabbrowser-tabbox:has(~ #zen-homepage:not([hidden])) {
+  z-index: auto;
+  view-transition-name: none;
+}
+
 /* Restarts whenever the homepage is shown. It only fades the picture in: the
    address bar has the focus and takes keys from the first frame. */
 .zen-homepage-content {

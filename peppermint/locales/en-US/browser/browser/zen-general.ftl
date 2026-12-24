@@ -26,13 +26,17 @@ zen-underpowered-disabled-toast-description = Background tabs reload when you op
 
 zen-underpowered-auto-disabled-toast-description = Conditions are back to normal. Background tabs reload when you open them
 
-peppermint-janitor-prompt-title = Peppermint Janitor
+# Shown in a toast until it is answered. "Janitor" is the feature's name.
+peppermint-janitor-offer = Let the Janitor free up disk space?
 
-peppermint-janitor-prompt-message = Free up disk space every time { -brand-short-name } starts? The Janitor clears temporary files, usage traces, leftover update files and app caches that nothing has used for 72 hours. Your documents, downloads and browser data are never touched. You can change this at any time in Settings.
+peppermint-janitor-offer-description = Clears old temp files, usage traces and caches at every launch
 
-peppermint-janitor-prompt-enable = Enable the Janitor
+peppermint-janitor-offer-enable =
+    .label = Enable
 
-peppermint-janitor-prompt-not-now = Not now
+peppermint-janitor-offer-dismiss =
+    .tooltiptext = Not now
+    .aria-label = Not now
 
 peppermint-janitor-toast-temp = Temporary files cleared
 

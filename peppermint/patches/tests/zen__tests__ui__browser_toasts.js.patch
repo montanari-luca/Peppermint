@@ -29,3 +29,66 @@
  add_task(async function test_same_message_reuses_toast() {
    await gZenUIManager.showToast(TITLE_ID, { timeout: 200 });
    const [first] = toasts();
+@@ -148,9 +159,62 @@
+     "Only one button remains"
+   );
+   is(toast.querySelector("toolbarbutton").id, "zen-test-toast-button-2");
++  await waitForToastsGone();
++});
++
++add_task(async function test_persistent_with_dismiss() {
++  const DISMISS_ID = "peppermint-janitor-offer-dismiss";
++  let dismissed = 0;
++  await gZenUIManager.showToast(TITLE_ID, {
++    timeout: 50,
++    persistent: true,
++    button: {
++      id: "zen-test-toast-button",
++      l10nId: "peppermint-janitor-offer-enable",
++      command: () => {},
++    },
++    dismiss: {
++      l10nId: DISMISS_ID,
++      command: () => {
++        dismissed++;
++        gZenUIManager.hideToast(TITLE_ID);
++      },
++    },
++  });
++  const [toast] = toasts();
++  await TestUtils.waitForCondition(
++    () => toast.querySelector("#zen-test-toast-button").getAttribute("label"),
++    "The action button has a written label"
++  );
++  toast.dispatchEvent(new MouseEvent("mouseover"));
++  toast.dispatchEvent(new MouseEvent("mouseout"));
++  // eslint-disable-next-line mozilla/no-arbitrary-setTimeout
++  await new Promise(resolve => setTimeout(resolve, 500));
++  is(toasts()[0], toast, "The toast stays past its timeout and a hover");
++
++  const buttons = toast.querySelectorAll("toolbarbutton");
++  is(buttons.length, 2, "An action and a close button");
++  is(buttons[1].getAttribute("data-l10n-id"), DISMISS_ID, "Close comes last");
++  buttons[1].doCommand();
++  is(dismissed, 1, "The close button runs its command");
+   await waitForToastsGone();
+ });
+ 
++add_task(async function test_persistent_toast_shown_again_as_a_timed_one() {
++  await gZenUIManager.showToast(TITLE_ID, {
++    persistent: true,
++    dismiss: {
++      l10nId: "peppermint-janitor-offer-dismiss",
++      command: () => {},
++    },
++  });
++  const [toast] = toasts();
++  await gZenUIManager.showToast(TITLE_ID, { timeout: 100 });
++  is(toasts()[0], toast, "The same toast is reused");
++  ok(!toast.querySelector(".zen-toast-dismiss"), "Its close button is gone");
++  await waitForToastsGone();
++});
++
+ add_task(async function test_hover_pauses_auto_hide() {
+   await gZenUIManager.showToast(TITLE_ID, { timeout: 200 });
+   const [toast] = toasts();

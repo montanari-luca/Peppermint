@@ -20,17 +20,34 @@
    #container = null;
  
    get #toastContainer() {
-@@ -25,6 +31,9 @@
+@@ -25,7 +31,14 @@
     * @param {object} [options.l10nArgs] - Fluent args for the label.
     * @param {string} [options.descriptionId] - Fluent id of a second line.
     * @param {number} [options.timeout] - Auto-hide delay in milliseconds.
+-   * @param {{id: string, command: Function}} [options.button] - Action button.
++   * @param {boolean} [options.persistent] - Stays up until hide() is called.
 +   * @param {boolean} [options.frosted] - Frosted glass instead of the accent.
 +   * @param {string} [options.icon] - URL of an icon shown before the text,
 +   *   filled with the success color.
-    * @param {{id: string, command: Function}} [options.button] - Action button.
++   * @param {{id: string, command: Function, l10nId?: string}} [options.button]
++   *   Action button: an icon, or a written label when it has an l10nId.
++   * @param {{l10nId: string, command: Function}} [options.dismiss] - Close
++   *   button, after the action button.
     */
    async show(messageId, options = {}) {
-@@ -46,11 +55,8 @@
+     // A pending auto-hide for this message must not fire while the toast is
+@@ -39,18 +52,18 @@
+     const timeout = options.timeout || DEFAULT_TOAST_TIMEOUT_MS;
+     const hide = () => {
+       this.#timeouts.delete(messageId);
+-      if (Services.prefs.getBoolPref("ui.popup.disable_autohide")) {
++      if (
++        toast.hasAttribute("persistent") ||
++        Services.prefs.getBoolPref("ui.popup.disable_autohide")
++      ) {
+         return;
+       }
+       this.#hideToast(toast);
      };
  
      if (reused) {
@@ -44,7 +61,7 @@
      } else {
        toast.addEventListener("mouseover", () => this.#clearTimer(messageId));
        toast.addEventListener("mouseout", () =>
-@@ -58,14 +64,17 @@
+@@ -58,14 +71,17 @@
        );
      }
  
@@ -69,7 +86,7 @@
      this.#scheduleHide(messageId, hide, timeout);
    }
  
-@@ -80,24 +89,48 @@
+@@ -80,24 +96,48 @@
    }
  
    #hideToast(toast) {
@@ -131,15 +148,44 @@
    #clearTimer(messageId) {
      const timer = this.#timeouts.get(messageId);
      if (timer) {
-@@ -136,6 +169,7 @@
+@@ -123,8 +163,18 @@
+       button.id = options.button.id;
+       button.classList.add("zen-raised-button", "zen-squircle-before");
+       button.addEventListener("command", options.button.command);
++      if (options.button.l10nId) {
++        document.l10n.setAttributes(button, options.button.l10nId);
++      }
+       return button;
+     };
++    const createDismiss = () => {
++      const button = document.createXULElement("toolbarbutton");
++      button.classList.add("zen-toast-dismiss");
++      button.addEventListener("command", options.dismiss.command);
++      document.l10n.setAttributes(button, options.dismiss.l10nId);
++      return button;
++    };
+ 
+     for (const child of this.#toastContainer.children) {
+       if (child._messageId !== messageId) {
+@@ -136,11 +186,17 @@
          options.l10nArgs
        );
        child.removeAttribute("button");
 +      child.toggleAttribute("frosted", !!options.frosted);
++      child.toggleAttribute("persistent", !!options.persistent);
++      child.querySelector(".zen-toast-dismiss")?.remove();
        if (options.button) {
          child.querySelector("toolbarbutton")?.remove();
          child.appendChild(createButton());
-@@ -155,11 +189,18 @@
+         child.setAttribute("button", true);
+       }
++      if (options.dismiss) {
++        child.appendChild(createDismiss());
++      }
+       return [child, true];
+     }
+ 
+@@ -155,11 +211,22 @@
        document.l10n.setAttributes(description, options.descriptionId, options);
        element.appendChild(description);
      }
@@ -154,7 +200,11 @@
        wrapper.appendChild(createButton());
        wrapper.setAttribute("button", true);
      }
++    if (options.dismiss) {
++      wrapper.appendChild(createDismiss());
++    }
 +    wrapper.toggleAttribute("frosted", !!options.frosted);
++    wrapper.toggleAttribute("persistent", !!options.persistent);
      wrapper.classList.add("zen-toast");
      wrapper._messageId = messageId;
      return [wrapper, false];

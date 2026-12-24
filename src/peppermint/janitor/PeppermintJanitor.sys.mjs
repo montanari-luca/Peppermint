@@ -54,12 +54,16 @@ export const PREFS = Object.freeze({
 });
 
 const PREF_WELCOME_SEEN = "zen.welcome-screen.seen";
+const WELCOME_ATTRIBUTE = "zen-welcome-stage";
 const CHECK_ICON = "chrome://global/skin/icons/check-filled.svg";
+const OFFER_ICON = "chrome://browser/skin/zen-icons/sparkles.svg";
+const OFFER_TOAST_ID = "peppermint-janitor-offer";
 const WORKER_URL =
   "resource:///modules/zen/janitor/PeppermintJanitorRecycleBin.worker.mjs";
 
 // Stay out of the way of session restore and the first page loads.
 const START_DELAY_MS = 20 * 1000;
+const OFFER_DELAY_MS = 10 * 1000;
 // With a daily or weekly schedule the browser may stay open for days, so it
 // looks once an hour whether a run has become due.
 const DUE_CHECK_INTERVAL_MS = 60 * 60 * 1000;
@@ -124,7 +128,7 @@ class PeppermintJanitorImpl {
     this.#whenWindowReady(window, () => this.#schedule());
   }
 
-  /** @returns {boolean} Whether the opt-in dialog still has to be shown. */
+  /** @returns {boolean} Whether the opt-in question is still unanswered. */
   shouldPrompt() {
     return (
       !Services.prefs.getBoolPref(PREFS.enabled, false) &&
@@ -161,7 +165,9 @@ class PeppermintJanitorImpl {
       lazy.setTimeout(() => this.#check(true), START_DELAY_MS);
       this.#armDueCheck();
     } else if (this.shouldPrompt()) {
-      this.#promptWhenWelcomed();
+      this.#offerWhenSettled().catch(e =>
+        console.error("Janitor: offer failed", e)
+      );
     }
   }
 
@@ -190,69 +196,73 @@ class PeppermintJanitorImpl {
   };
 
   /** The welcome screen goes first on a new profile. */
-  #promptWhenWelcomed() {
-    const show = () =>
-      lazy.setTimeout(
-        () =>
-          this.#prompt().catch(e => console.error("Janitor: prompt failed", e)),
-        START_DELAY_MS / 2
-      );
-    if (Services.prefs.getBoolPref(PREF_WELCOME_SEEN, true)) {
-      show();
+  async #offerWhenSettled() {
+    await sleep(OFFER_DELAY_MS);
+    const win = Services.wm.getMostRecentBrowserWindow();
+    // Zen sets the pref when the welcome starts, and marks the window until it
+    // ends. Still unset means there is no welcome to come (kiosk mode).
+    if (!win || !Services.prefs.getBoolPref(PREF_WELCOME_SEEN, true)) {
       return;
     }
-    const observer = {
-      observe() {
-        if (Services.prefs.getBoolPref(PREF_WELCOME_SEEN, true)) {
-          Services.prefs.removeObserver(PREF_WELCOME_SEEN, observer);
-          show();
-        }
-      },
-    };
-    Services.prefs.addObserver(PREF_WELCOME_SEEN, observer);
+    const root = win.document.documentElement;
+    if (root.hasAttribute(WELCOME_ATTRIBUTE)) {
+      await new Promise(resolve => {
+        const observer = new win.MutationObserver(() => {
+          if (!root.hasAttribute(WELCOME_ATTRIBUTE)) {
+            observer.disconnect();
+            resolve();
+          }
+        });
+        observer.observe(root, { attributeFilter: [WELCOME_ATTRIBUTE] });
+      });
+      await sleep(OFFER_DELAY_MS);
+    }
+    await this.offer(win);
   }
 
-  async #prompt() {
-    if (!this.shouldPrompt()) {
+  /**
+   * Asks whether to turn the Janitor on, in a toast that stays in its corner
+   * until it is answered. Left unanswered, it comes back on the next launch.
+   *
+   * @param {Window} window - A browser window
+   * @param {object} [options]
+   * @param {object} [options.run] - Options passed on to run() (tests)
+   * @returns {Promise<void>} Resolves when the toast is up
+   */
+  async offer(window, { run = {} } = {}) {
+    if (window.closed || !window.gZenUIManager || !this.shouldPrompt()) {
       return;
     }
-    const win = Services.wm.getMostRecentBrowserWindow();
-    if (!win?.document.l10n) {
-      return;
-    }
-    const [title, message, enable, notNow] =
-      await win.document.l10n.formatValues(
-        [
-          "peppermint-janitor-prompt-title",
-          "peppermint-janitor-prompt-message",
-          "peppermint-janitor-prompt-enable",
-          "peppermint-janitor-prompt-not-now",
-        ].map(id => ({ id }))
-      );
-    // Asked once, whatever the answer.
-    Services.prefs.setBoolPref(PREFS.prompted, true);
+    const stopWatching = () =>
+      Services.prefs.removeObserver(PREFS.enabled, answered);
+    const answered = () => {
+      stopWatching();
+      window.removeEventListener("unload", stopWatching);
+      Services.prefs.setBoolPref(PREFS.prompted, true);
+      window.gZenUIManager.hideToast(OFFER_TOAST_ID);
+    };
+    // Turning it on in the settings is an answer too.
+    Services.prefs.addObserver(PREFS.enabled, answered);
+    window.addEventListener("unload", stopWatching, { once: true });
 
-    const flags =
-      Services.prompt.BUTTON_POS_0_DEFAULT |
-      (Services.prompt.BUTTON_TITLE_IS_STRING * Services.prompt.BUTTON_POS_0) |
-      (Services.prompt.BUTTON_TITLE_IS_STRING * Services.prompt.BUTTON_POS_1);
-    const result = await Services.prompt.asyncConfirmEx(
-      win.browsingContext,
-      Services.prompt.MODAL_TYPE_INTERNAL_WINDOW,
-      title,
-      message,
-      flags,
-      enable,
-      notNow,
-      null,
-      null,
-      false,
-      { useTitle: true }
-    );
-    if (result.get("buttonNumClicked") === 0) {
-      Services.prefs.setBoolPref(PREFS.enabled, true);
-      await this.run();
-    }
+    await window.gZenUIManager.showToast(OFFER_TOAST_ID, {
+      descriptionId: "peppermint-janitor-offer-description",
+      persistent: true,
+      frosted: true,
+      icon: OFFER_ICON,
+      button: {
+        id: "peppermint-janitor-offer-button",
+        l10nId: "peppermint-janitor-offer-enable",
+        command: () => {
+          Services.prefs.setBoolPref(PREFS.enabled, true);
+          this.run(run).catch(e => console.error("Janitor: run failed", e));
+        },
+      },
+      dismiss: {
+        l10nId: "peppermint-janitor-offer-dismiss",
+        command: answered,
+      },
+    });
   }
 
   /**

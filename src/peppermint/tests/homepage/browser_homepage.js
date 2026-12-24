@@ -97,6 +97,36 @@ add_task(async function test_builtin_homepage_overlay_and_styles() {
   );
 });
 
+add_task(async function test_toasts_show_over_the_homepage() {
+  Services.prefs.setStringPref("zen.homepage.mode", "builtin");
+  gBrowser.selectedTab = gZenWorkspaces._emptyTab;
+  gZenHomepage.sync();
+  const homepage = document.getElementById("zen-homepage");
+  ok(!homepage.hidden, "The homepage is showing");
+  const center = document.getElementById("tabbrowser-tabpanels");
+  const hit = element => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2);
+  };
+  ok(homepage.contains(hit(center)), "It covers the page behind it");
+
+  const TOAST_ID = "peppermint-janitor-offer";
+  await gZenUIManager.showToast(TOAST_ID, {
+    persistent: true,
+    dismiss: {
+      l10nId: "peppermint-janitor-offer-dismiss",
+      command: () => gZenUIManager.hideToast(TOAST_ID),
+    },
+  });
+  const button = document.querySelector(".zen-toast-dismiss");
+  ok(button.contains(hit(button)), "A toast's button can be clicked");
+  button.doCommand();
+  await TestUtils.waitForCondition(
+    () => !button.isConnected,
+    "The toast is gone"
+  );
+});
+
 add_task(async function test_homepage_live_data_updates() {
   Services.prefs.setStringPref("zen.homepage.mode", "builtin");
   gBrowser.selectedTab = gZenWorkspaces._emptyTab;
