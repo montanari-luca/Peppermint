@@ -9,9 +9,9 @@
 #   ./scripts/build-macos.sh --dev
 #
 # The app is optimized like a published release (npm run build:fast), because
-# it is the one you install and use: a development build is much slower. The
-# first optimized build takes a few hours; it has its own object directory, so
-# development builds are not affected.
+# it is the one you install and use: a development build has no link-time or
+# profile-guided optimization. An optimized build takes an hour or more; it has
+# its own object directory, so development builds are not affected.
 #
 # --package-only skips the compile and packages the build already on disk.
 # --dev packages the development build instead, to try a change quickly.
