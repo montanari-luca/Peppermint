@@ -152,5 +152,7 @@
 
 # Unload background tabs that have been idle this many minutes.
 # 0 turns the timer off. Pinned tabs, essentials, and playing media stay loaded.
+# Returning to an unloaded tab loads the page again, so this stays above a short
+# break; browser.tabs.unloadOnLowMemory frees tabs sooner when memory runs out.
 - name: zen.tab-unloader.timeout-minutes
-  value: 10
+  value: 20

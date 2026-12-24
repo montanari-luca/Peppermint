@@ -246,7 +246,7 @@ var gZenPerformanceSettings = {
       return;
     }
     const pref = "zen.tab-unloader.timeout-minutes";
-    input.value = Services.prefs.getIntPref(pref, 10);
+    input.value = Services.prefs.getIntPref(pref, 20);
     input.addEventListener("change", () => {
       const minutes = Math.max(0, Math.min(1440, Number(input.value) || 0));
       input.value = minutes;
@@ -803,7 +803,7 @@ Preferences.addAll([
   {
     id: "zen.tab-unloader.timeout-minutes",
     type: "int",
-    default: 10,
+    default: 20,
   },
   {
     id: "zen.underpowered.auto-on-resources",

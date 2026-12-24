@@ -58,7 +58,7 @@ class ZenTabUnloaderImpl {
   }
 
   get #timeoutMs() {
-    return Math.max(0, Services.prefs.getIntPref(PREF, 10)) * 60 * 1000;
+    return Math.max(0, Services.prefs.getIntPref(PREF, 20)) * 60 * 1000;
   }
 
   /** @returns {boolean} Whether a pass is scheduled; tests read it. */
